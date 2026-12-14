@@ -6,6 +6,8 @@ const {randomUUID, createHash} = require('node:crypto')
 const {DatabaseSync} = require('node:sqlite')
 const QR = require('./vendor/QRCode')
 const {initial, change, view, Invalid} = require('./event')
+const engine = require('./engine')
+const {library,parse}=require('./library')
 
 function networks() {
   const entries = Object.entries(os.networkInterfaces())
@@ -25,11 +27,15 @@ function qrImage(url) {
 
 function createServer(file) {
   const db = new DatabaseSync(file)
+  const books=library(db)
   db.exec('CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL)')
   const save = db.prepare('INSERT OR REPLACE INTO event VALUES (1,?)')
   const row = db.prepare('SELECT snapshot FROM event WHERE id=1').get()
   let state = row ? JSON.parse(row.snapshot) : initial()
-  if (state.phase === 'open') {
+  if (state.game && !state.game.p.paused) {
+    engine.pause(state,Date.now())
+    save.run(JSON.stringify(state))
+  } else if (state.phase === 'open') {
     state.phase = 'closed'
     save.run(JSON.stringify(state))
   }
@@ -45,8 +51,10 @@ function createServer(file) {
       if (hostOnly && role !== 'host') continue
       const data = view(state,role,device,online)
       if (role !== 'phone') data.url = joinURL()
-      if (role === 'host') Object.assign(data,{addresses,address:selected()})
-      if (!res.write('data: '+JSON.stringify(data)+'\n\n')) res.destroy()
+      if (role === 'host') Object.assign(data,{addresses,address:selected(),revision:state.revision})
+      if (data.game?.deadline) data.serverTime=Date.now()
+      if (res.writableLength>2000000) res.destroy()
+      else res.write('data: '+JSON.stringify(data)+'\n\n')
     }
   }
   const timer = setInterval(() => {
@@ -54,10 +62,25 @@ function createServer(file) {
     broadcast()
   },5000).unref()
 
-  const files = new Map(['/','/screen','/host','/app.js','/style.css'].map(route => {
+  function commit(next) {
+    save.run(JSON.stringify(next))
+    state=next
+    broadcast()
+  }
+  function expire() {
+    if (!state.game?.p.deadline || state.game.p.deadline>Date.now()) return
+    const next=structuredClone(state)
+    engine.command(next,{op:'timeout'})
+    next.revision=randomUUID()
+    commit(next)
+  }
+  const tick=setInterval(()=>{
+    try {expire()} catch(e) {console.error('Timer update failed',e)}
+  },100).unref()
+  const files = new Map(['/','/screen','/host','/app.js','/live.js','/style.css','/studio','/studio.js','/format.js','/examples/all-rounds.json','/examples/minimal.json'].map(route => {
     const asset = route.includes('.')
-    return [route,[fs.readFileSync(path.join(__dirname,asset ? route : 'index.html')),
-      asset ? route.endsWith('js') ? 'text/javascript' : 'text/css' : 'text/html']]
+    return [route,[fs.readFileSync(path.join(__dirname,asset ? route : route==='/studio'?'studio.html':'index.html')),
+      asset ? route.endsWith('js') ? 'text/javascript' : route.endsWith('json')?'application/json':'text/css' : 'text/html']]
   }))
   const server = http.createServer(async (req,res) => {
     const route = req.url.split('?')[0]
@@ -69,10 +92,23 @@ function createServer(file) {
       res.writeHead(status,{'Content-Type':type+'; charset=utf-8'})
       res.end(body)
     }
-    if (['/host','/events/host','/admin'].includes(route) && !local) return reply(403,'Use the laptop host link.')
+    if ((['/host','/events/host','/admin','/studio','/studio.js','/library','/validate'].includes(route) || route.startsWith('/examples/')) && !local) return reply(403,'Use the laptop host link.')
+    if (route==='/studio') res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https:; img-src 'self' data:; media-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
     const token = req.headers.cookie?.match(/(?:^|; *)quizDevice=([a-f0-9-]{36})(?:;|$)/)?.[1]
     const device = token && createHash('sha256').update(token).digest('hex')
     if (req.method === 'GET') {
+      if (route==='/library') {
+        const name=new URL(req.url,'http://localhost').searchParams.get('name')
+        try {return reply(200,JSON.stringify(name?books.read(name):books.list()),'application/json')}
+        catch {return reply(404,'Event not found')}
+      }
+      if (route.startsWith('/current/')) {
+        const p=state.game?.p
+        if (!p || route!=='/current/'+p.serial || ['ready','final','complete'].includes(p.stage)) return reply(404)
+        const media=engine.context(state).q?.media
+        if (!media) return reply(404)
+        return books.serve(media,req,res)
+      }
       if (route === '/' && !token) res.setHeader('Set-Cookie','quizDevice='+randomUUID()+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800')
       if (files.has(route)) return reply(200,...files.get(route))
       if (route === '/qr') return reply(200,qrImage(joinURL()),'image/svg+xml')
@@ -90,34 +126,47 @@ function createServer(file) {
       })
       return broadcast()
     }
-    if (req.method !== 'POST' || !['/admin','/play'].includes(route)) return reply(404)
+    if (req.method !== 'POST' || !['/admin','/play','/library','/validate'].includes(route)) return reply(404)
     if (req.headers.origin !== 'http://'+req.headers.host || req.headers['content-type'] !== 'application/json') return reply(403)
     try {
       let body = ''
+      const packageRoute=['/library','/validate'].includes(route)
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 2048) return reply(413)
+        if (body.length > (packageRoute?64000000:local?32000:2048)) return reply(413,'Package too large')
       }
-      const input = JSON.parse(body)
+      const input = packageRoute ? parse(body) : JSON.parse(body)
+      if (packageRoute) {
+        if (route==='/library') books.save(input)
+        else books.inspect(input)
+        return reply(200)
+      }
       if (!input || typeof input.action !== 'string') return reply(400)
       const playerAction = ['join','cancel','buzz'].includes(input.action)
       if (playerAction !== (route === '/play') || (playerAction && !device)) return reply(403)
       // Serialize validation, durable write and publication in one event-loop turn.
+      expire()
       const next = structuredClone(state)
-      change(next,input,device,addresses)
-      save.run(JSON.stringify(next))
-      state = next
-      broadcast()
+      if (input.action==='launch') {
+        engine.requireRule(!state.game,'Exit the active event in Host before starting another.')
+        engine.requireRule(typeof input.name==='string')
+        engine.start(next,books.prepare(input.name))
+      } else {
+        if (['game','exit'].includes(input.action)) engine.requireRule(state.game && input.revision===state.revision,'State changed. Check the current question.')
+        change(next,input,device,addresses)
+      }
+      if (['game','launch','exit'].includes(input.action)) next.revision=randomUUID()
+      commit(next)
       reply(200)
     } catch (e) {
       if (e instanceof Invalid) return reply(409,e.message)
-      if (e instanceof SyntaxError) return reply(400)
+      if (e instanceof SyntaxError) return reply(400,e.message)
       console.error(e)
       reply(500,'Server error. Check the laptop console.')
     }
   })
-  server.on('close',() => { clearInterval(timer); db.close() })
+  server.on('close',() => { clearInterval(timer); clearInterval(tick); db.close() })
   return server
 }
 

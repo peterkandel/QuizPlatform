@@ -1,10 +1,31 @@
 # QuizPlatform
 
-Stage 1 is a local auditorium buzzer and team check-in system. One Windows laptop serves every interface over IPv4. No cloud service, build, npm install or internet connection is required once Node.js 24 and these files are present.
+QuizPlatform runs an auditorium quiz from a Windows laptop over IPv4. No cloud service, build, npm install or internet connection is required once Node.js 24, these files and the prepared media are present.
 
 ## Run
 
 In PowerShell from the project folder run `node --test`, then `node server.js`. Leave that terminal running. Stop with Ctrl+C. The npm equivalents are `npm.cmd test` and `npm.cmd start`.
+
+## Prepare a quiz
+
+Open [Private setup](http://127.0.0.1:8787/studio) in Chrome. For a full rehearsal select **Try all seven rounds → Use this package → Review & launch → Check offline readiness → Save & launch**. This opens the host dashboard. The sample includes Cedar, Maple and Willow. Launch replaces the check-in list and clears pending requests and old buzzes. Exact name matches retain phone pairing.
+
+For a custom event, name it and order seats clockwise. Add round types, duplicate rounds to repeat them and use arrows to move them. In Question bank select a round, enter questions, answers and alternatives, then set seat assignments and individual overrides as needed. Moving a question between rounds clears its overrides. Search spans the current event. A reserve is a replacement outside the normal rotation. Review the settings, private answers and difficulty sequences before launch.
+
+Use **Save event** for a valid package, then select its name and **Open** to resume editing. Unsaved edits are local to the page. Use **Export JSON** to transfer the package to another laptop. See [IMPORT_GUIDE.md](IMPORT_GUIDE.md) for version 1 rules and examples. Attach media locally or prepare authorized direct HTTPS links before the event. Internet access is only needed for fetching external files. Keep the setup screen private.
+
+## Run a prepared event
+
+Open [Host](http://127.0.0.1:8787/host) and [Projector](http://127.0.0.1:8787/screen) in separate windows. Use an extended desktop. Approve matching phone names and check the displayed codes. Each team needs a phone only for buzzer-based play. The setup roster is fixed during live play. Use the host's network link for late pairings.
+
+- **Start round** presents the first question. C judges correct, W judges wrong, S skips or passes, P pauses or resumes. Judge spoken answers using the private answer key. **Reveal answer** is available after a question or set ends. Rapid Fire advances immediately and displays only the last prompt for reveal.
+- Direct and pass use clockwise original turns. Incorrect answers deduct the configured penalty. Skips and timeouts are free. Rapid Fire starts a continuous clock for each team. A skipped question returns once if revisit is enabled.
+- For buzzer questions choose **Open buzzing**. The first buzz starts answer time. Close freezes admissions. Wrong, skip, timeout and invalidate move to the next eligible team. Invalidate discards the current attempt without penalty. Reset clears attempts and the queue for a fresh activation, retaining prior score changes. Use Undo to correct a judgment.
+- In media rounds inspect the image or use **Play on screen**. Start guessing begins the answer clock or opens buzzing. Test sound on the projector first. Chrome may require a click to start audio. Replay restarts the clip. Host preview controls are independent.
+- On a category board click the tile chosen by the indicated team. Used tiles remain marked. In sudden death, check the equal-scoring teams before starting. If all questions run out, add an extra live question. Extras stay in this live session.
+- Pause freezes time and closes buzzing. Use ±5 seconds to adjust time. Adjust score accepts a signed integer up to 10,000 in magnitude. Undo restores the last recorded checkpoint, up to 50 steps. History displays the latest 25 actions. **Go to round** restarts that round while retaining scores and used tiles. **Final rankings** shows shared ranks for ties. **Exit event** clears live progress and returns to check-in.
+
+## Standalone buzzer rehearsal
 
 1. Connect the laptop and phones to the same trusted Wi-Fi, wired LAN with an access point, or laptop hotspot. Use a network that allows devices to reach the laptop on TCP 8787. Guest isolation or Windows Firewall can block access. Keep the laptop awake.
 2. On the laptop open [Host](http://127.0.0.1:8787/host). Use this literal address. Host access trusts local processes and users of the laptop. Use extended display mode so the private desktop stays off the auditorium screen.
@@ -16,7 +37,7 @@ In PowerShell from the project folder run `node --test`, then `node server.js`. 
 
 ## Recovery and operation
 
-Restart with the same command. SQLite restores the last saved roster, requests, bindings, limit, network preference and order from `data/event.sqlite`. Interrupted open rounds return closed. Keep the same IP and browser with cookies enabled. Tabs in a profile share a device cookie for seven days. If the address changes, rescan and approve replacement. For a separate event stop the server and archive the entire data folder before restarting.
+Restart with the same command. SQLite restores the saved quiz, scores, roster, requests, bindings, network preference and order from `data/event.sqlite`. Live quizzes recover paused. Check the remaining time and resume. Standalone buzzing recovers closed. Closing a browser tab leaves the server clock running. Keep the same IP and browser with cookies enabled. Tabs in a profile share a device cookie for seven days. If the address changes, rescan and approve replacement. Back up the data folder with the server stopped. It contains private material.
 
 Use a trusted private network. HTTP traffic is unencrypted. Only loopback can administer. Keep team names public-safe. Timing follows server receipt of complete requests, so network latency can affect placement. A phone may continue to appear online briefly after loss of signal. Keep browsers foregrounded.
 
@@ -24,6 +45,8 @@ Use a trusted private network. HTTP traffic is unencrypted. Only loopback can ad
 
 - server.js handles HTTP, role boundaries, SQLite, network discovery and Server-Sent Events with periodic snapshots.
 - event.js handles state transitions and role-specific views. Private request and pairing data are excluded from the projector view.
+- engine.js runs round rules, timeouts, scoring, checkpoints and public projections. live.js renders live controls and scores.
+- format.js validates packages in both browser and server. library.js manages SQLite packages, private media and HTTP range delivery. studio.html and studio.js provide the private editor.
 - index.html, style.css and app.js provide browser interfaces. Tests use Node's built-in runner.
 - vendor/QRCode includes the offline encoder from qrcode-terminal 0.12.0. See vendor/LICENSE and vendor/QRCode/LICENSE-MIT.
 - AGENTS.md defines mandatory approval gates. PROGRESS.md records scope, research and limitations.

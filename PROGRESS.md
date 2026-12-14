@@ -1,6 +1,6 @@
 # Project progress
 
-## Stage 1 · Implementation approved by owner
+## Stage 1 · Complete and synchronized
 
 Built on the original two-file prototype. The untouched originals remain locally under ignored prototype/. Implemented Windows hosting, independent host, screen and phone views, IPv4 selection, local QR, approval codes, roster management, device replacement, connection status, authoritative buzz order and recovery. The workflow lives in AGENTS.md.
 
@@ -8,7 +8,7 @@ Decisions include a single event per laptop, one approved browser identity per t
 
 Verified with Node 24 on Windows. Tests cover client transitions with a simulated DOM, limits and names, five concurrent phone streams, queue integrity, duplicate and premature attempts, origin checks, restart, stale rounds and phone replacement. Physical phones, firewall traversal, real projector fit and QR scanning still need owner rehearsal. The browser automation provider was unavailable. Session recovery assumes an intact database. The review build uses plain HTTP on a trusted LAN. A new IP requires phones to rejoin.
 
-Git initialized on main. The GitHub connector located peterkandel/QuizPlatform. During Stage 1, workspace permissions blocked GitHub CLI configuration access, local remote configuration and staging.
+Local main and GitHub main verified at 03c3b4737b26b05bd931710215cf3bde5b736c24 before Stage 2. The owner runs commit and push commands from their terminal.
 
 ## Source review
 
@@ -19,6 +19,14 @@ Git initialized on main. The GitHub connector located peterkandel/QuizPlatform. 
 
 No application code imported from these projects. Reused the existing prototype's approach and bundled the local QR implementation with notices. This removes runtime dependency on npm's private installation layout.
 
+## Stage 2 · Implementation approved by owner
+
+Implemented the private setup wizard, SQLite event library, strict portable version 1 JSON, import preview, question editor, reserve replacements, media preparation and two samples. Added direct, pass, rapid, buzzer, media, category and sudden death modes with host judgment, persistent scores, time control, score corrections, undo and rankings. The existing mobile connection model is retained. Only explicit reveal sends answers to the projector. A separate lightning round would duplicate a short Rapid Fire set, so the sample demonstrates configurable timing instead.
+
+Server time drives progression. Restart pauses the active quiz. Each event has one live run. Saved definitions are independent of that run. Server history keeps the latest 50 undo checkpoints and displays 25 actions. A restored timer may need a manual adjustment after a crash. Moving to a round starts it again with current scores. Difficulty labels support comparison, with human review still needed for equivalent question sets.
+
+Verification includes deterministic tests for all seven rounds, simultaneous phones, package validation, a real timer expiry, stale commands, media ranges, answer boundaries, SQLite recovery and corrections. Chrome rehearsal verified the sample preview, embedded image check, launch, keyboard scoring and unrevealed projector. Physical audio/video hardware, network-specific browser permissions, external servers and auditorium timing need venue rehearsal. Plain HTTP requires a trusted event network. Direct HTTPS preparation depends on CORS and source permission. SQLite retains imported media, including older copies. See README.md and IMPORT_GUIDE.md.
+
 ## Remaining work
 
-Follow the separate commit and push gates in AGENTS.md. Stage 2 quiz engine and question management, Stage 3 professional UI/UX and presentation, and Stage 4 testing, optimization and distribution have not started.
+Follow the separate commit and push gates in AGENTS.md. Stage 3 professional UI/UX and presentation and Stage 4 testing, optimization and distribution have not started.

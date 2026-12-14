@@ -1,5 +1,7 @@
 # QuizPlatform working agreement
 
+Use Google Chrome for browser work. Never use Firefox.
+
 The owner is creative director. Own engineering, architecture, implementation, testing and routine decisions without asking about them. Preserve existing work, offline Windows operation, license notices and separation of public and private data. Use main. Read PROGRESS.md before working.
 
 Work only on the explicitly authorized stage.
@@ -15,3 +17,5 @@ Only after explicit implementation approval inspect git status and the complete 
 Only after explicit commit approval commit reviewed changes, show hash and destination branch and ask separately for explicit push permission. Commit approval never authorizes pushing. Only after push approval push to the agreed branch, verify the remote branch contains the commit, report synchronization and STOP.
 
 Never automatically commit, push, rewrite history, force-push or advance to another stage. Wait for explicit instructions.
+
+The owner runs Git commit and push commands in their own terminal. At the appropriate approval gates supply the commands separately, verify the local commit and remote synchronization, and leave all other engineering work to the assistant.

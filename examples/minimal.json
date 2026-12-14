@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "Opening quiz",
+  "teams": [
+    "Cedar",
+    "Maple",
+    "Willow"
+  ],
+  "rounds": [
+    {
+      "type": "direct",
+      "name": "Opening rotation",
+      "questions": [
+        {
+          "prompt": "Which planet has the shortest year?",
+          "answer": "Mercury",
+          "explanation": "One orbit takes about 88 Earth days.",
+          "alternatives": [
+            "The planet Mercury"
+          ]
+        },
+        {
+          "prompt": "How many edges does a cube have?",
+          "answer": "12"
+        },
+        {
+          "prompt": "What is the capital of Nepal?",
+          "answer": "Kathmandu"
+        },
+        {
+          "prompt": "What gas makes up most of Earth’s atmosphere?",
+          "answer": "Nitrogen",
+          "reserve": true
+        }
+      ],
+      "settings": {}
+    }
+  ]
+}

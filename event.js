@@ -1,6 +1,7 @@
 const {randomUUID} = require('node:crypto')
 
-class Invalid extends Error {}
+const engine = require('./engine')
+const {Invalid} = engine
 function check(condition, message = 'Action unavailable. Check the current state.') {
   if (!condition) throw new Invalid(message)
 }
@@ -17,6 +18,19 @@ function nameOf(value) {
 
 function change(s, input, device, addresses) {
   const {action, id} = input
+  if (s.game) {
+    if (action==='game') {
+      check(input.op!=='timeout')
+      return engine.command(s,input)
+    }
+    if (action==='exit') {
+      delete s.game
+      s.phase='join'
+      s.order=[]
+      return
+    }
+    check(['approve','reject','join','cancel','buzz','address','release'].includes(action),'Use quiz controls during an event.')
+  }
   const mine = s.teams.find(t => t.device === device)
   const pending = s.requests.find(r => r.device === device)
   const team = s.teams.find(t => t.id === id)
@@ -36,7 +50,8 @@ function change(s, input, device, addresses) {
       break
     case 'buzz':
       check(mine && s.phase === 'open' && input.round === s.round && !s.order.includes(mine.id), 'Buzz unavailable')
-      s.order.push(mine.id)
+      if (s.game) engine.buzz(s,mine,Date.now())
+      else s.order.push(mine.id)
       break
     case 'open':
       check(s.phase !== 'open')
@@ -108,10 +123,12 @@ function view(s, role, device, online) {
   if (role === 'phone') {
     const team = teams.find(t => t.device === device)
     const request = s.requests.find(r => r.device === device)
-    return {phase, name:team?.name, pending:request?.name, code:request?.id.slice(0,6),
+    const canBuzz=!s.game || engine.eligible(s,teams.indexOf(team))
+    return {phase:canBuzz ? phase : 'closed', name:team?.name, pending:request?.name, code:request?.id.slice(0,6),
       position:team && order.indexOf(team.id)+1, round:team && phase === 'open' ? s.round : null}
   }
   const result = {phase, teams:teams.map(t => t.name), order:order.map(id => teams.find(t => t.id === id).name)}
+  if (s.game) result.game=engine.projection(s,role==='host')
   if (role === 'host') {
     result.limit = s.limit
     result.requests = s.requests.map(({id,name,device}) => ({id,name,online:online.has(device)}))

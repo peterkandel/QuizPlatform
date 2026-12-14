@@ -12,7 +12,7 @@ async function send(action, fields = {}) {
   try {
     const res = await fetch(role === 'host' ? '/admin' : '/play', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,...fields}), signal:AbortSignal.timeout(5000)
+      body:JSON.stringify({action,...fields,revision:state.revision}), signal:AbortSignal.timeout(5000)
     })
     if (!res.ok) throw Error(await res.text() || 'Action failed')
     return true
@@ -109,13 +109,23 @@ function render(s) {
   $(role).hidden = false
   if (role === 'phone') return phone(s)
   const lobby = s.phase === 'join'
+  $('live').hidden=!s.game
+  for(const id of ['lobby','open','close','reset','add','capacity']) $(id).hidden=!!s.game
   $('title').textContent = lobby ? role === 'host' ? 'Team check-in' : 'Join the quiz' :
     s.phase === 'open' ? 'Buzz now' : 'Buzzing closed'
-  if (role === 'host') return host(s,old)
+  if(s.game) {
+    $('title').textContent=s.game.name+' · '+s.game.round
+    live(s,old)
+  } else $('media').replaceChildren()
+  if (role === 'host') {
+    host(s,old)
+    if(s.game) for(const b of $('roster').querySelectorAll('button')) b.hidden=b.textContent!=='Unpair'
+    return
+  }
   $('instructions').hidden = !lobby
   if (s.url !== old?.url) $('qr').src = '/qr?'+encodeURIComponent(s.url)
   $('url').textContent = s.url
-  $('teams').textContent = s.teams.join('  ·  ')
+  $('teams').textContent = s.game?'':s.teams.join('  ·  ')
   $('order').replaceChildren(...s.order.map(name=>element('li',name)))
 }
 function disconnected() {
@@ -123,6 +133,7 @@ function disconnected() {
   $('connection').textContent = 'Reconnecting…'
   $('buzz').disabled = true
   $('host').inert = true
+  $('live').inert = true
 }
 function connect() {
   stream?.close()
@@ -134,7 +145,13 @@ function connect() {
     last = Date.now()
     $('connection').textContent = role+' • Live'
     $('host').inert = false
-    if (!state || JSON.stringify(state) !== event.data) render(JSON.parse(event.data))
+    $('live').inert = false
+    const update=JSON.parse(event.data)
+    if (update.serverTime) {
+      if (typeof syncClock==='function') syncClock(update)
+      delete update.serverTime
+    }
+    if (!state || JSON.stringify(state) !== JSON.stringify(update)) render(update)
   }
 }
 setInterval(()=>{ if (Date.now()-last > 12000) connect() },2000)

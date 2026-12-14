@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "name": "Auditorium rehearsal",
+  "teams": [
+    "Cedar",
+    "Maple",
+    "Willow"
+  ],
+  "negative": false,
+  "rounds": [
+    {
+      "type": "direct",
+      "name": "Opening rotation",
+      "questions": [
+        {
+          "prompt": "Which planet has the shortest year?",
+          "answer": "Mercury",
+          "explanation": "One orbit takes about 88 Earth days.",
+          "alternatives": [
+            "The planet Mercury"
+          ]
+        },
+        {
+          "prompt": "How many edges does a cube have?",
+          "answer": "12"
+        },
+        {
+          "prompt": "What is the capital of Nepal?",
+          "answer": "Kathmandu"
+        },
+        {
+          "prompt": "What gas makes up most of Earth’s atmosphere?",
+          "answer": "Nitrogen",
+          "reserve": true
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "type": "pass",
+      "name": "Around the room",
+      "questions": [
+        {
+          "prompt": "Which element has the symbol K?",
+          "answer": "Potassium"
+        },
+        {
+          "prompt": "What is 17 squared?",
+          "answer": "289"
+        },
+        {
+          "prompt": "Which author created Hercule Poirot?",
+          "answer": "Agatha Christie"
+        }
+      ],
+      "settings": {
+        "penalty": 2,
+        "passes": 2
+      }
+    },
+    {
+      "type": "rapid",
+      "name": "Sixty-second sprint",
+      "questions": [
+        {
+          "prompt": "Capital of France?",
+          "answer": "Paris",
+          "team": 1,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Calculate 7 × 8?",
+          "answer": "56",
+          "team": 1,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Element with symbol H?",
+          "answer": "Hydrogen",
+          "team": 1,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Sides of a triangle?",
+          "answer": "3",
+          "team": 1,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Opposite of hot?",
+          "answer": "cold",
+          "team": 1,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Currency of Japan?",
+          "answer": "Yen",
+          "team": 1,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Square of 9?",
+          "answer": "81",
+          "team": 1,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Which primary pigment mixes with red to make purple?",
+          "answer": "blue",
+          "team": 1,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Capital of Italy?",
+          "answer": "Rome",
+          "team": 2,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Calculate 8 × 6?",
+          "answer": "48",
+          "team": 2,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Element with symbol O?",
+          "answer": "Oxygen",
+          "team": 2,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Sides of a square?",
+          "answer": "4",
+          "team": 2,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Opposite of up?",
+          "answer": "down",
+          "team": 2,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Currency of India?",
+          "answer": "Rupee",
+          "team": 2,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Square of 8?",
+          "answer": "64",
+          "team": 2,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Which primary pigment mixes with blue to make purple?",
+          "answer": "red",
+          "team": 2,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Capital of Spain?",
+          "answer": "Madrid",
+          "team": 3,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Calculate 7 × 6?",
+          "answer": "42",
+          "team": 3,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Element with symbol C?",
+          "answer": "Carbon",
+          "team": 3,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Sides of a pentagon?",
+          "answer": "5",
+          "team": 3,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Opposite of east?",
+          "answer": "west",
+          "team": 3,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Currency of Nepal?",
+          "answer": "Rupee",
+          "team": 3,
+          "difficulty": 2
+        },
+        {
+          "prompt": "Square of 7?",
+          "answer": "49",
+          "team": 3,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Which primary pigment mixes with yellow to make green?",
+          "answer": "blue",
+          "team": 3,
+          "difficulty": 2
+        }
+      ],
+      "settings": {
+        "points": 5,
+        "count": 8,
+        "duration": 60
+      }
+    },
+    {
+      "type": "buzzer",
+      "name": "First in",
+      "questions": [
+        {
+          "prompt": "What is the largest ocean?",
+          "answer": "Pacific Ocean"
+        },
+        {
+          "prompt": "Which metal is liquid at ordinary room temperature?",
+          "answer": "Mercury"
+        }
+      ],
+      "settings": {
+        "seconds": 10,
+        "penalty": 5,
+        "reopen": "auto"
+      }
+    },
+    {
+      "type": "media",
+      "name": "Flag gallery",
+      "questions": [
+        {
+          "prompt": "Which country uses this flag?",
+          "answer": "Germany",
+          "media": {
+            "mime": "image/png",
+            "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACNklEQVR4nO3OQRGAABDEsPMvDgdoARl9bDoR0DtJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiQt9wKp/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcwrj+Acf0BjOsPYFx/AOP6AxjXH8C4/gDG9Qcw7r4HKPUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMK4/gHH9AYzrD2BcfwDj+gMY1x/AuP4AxvUHMO4HQSUbjh+SOrQAAAAASUVORK5CYII="
+          }
+        }
+      ],
+      "settings": {
+        "mode": "pass",
+        "seconds": 15
+      }
+    },
+    {
+      "type": "category",
+      "name": "Pick a tile",
+      "questions": [
+        {
+          "prompt": "Which planet is called the Red Planet?",
+          "answer": "Mars",
+          "category": "Space",
+          "value": 10,
+          "difficulty": 1
+        },
+        {
+          "prompt": "Which moon of Saturn has a thick nitrogen atmosphere?",
+          "answer": "Titan",
+          "category": "Space",
+          "value": 20,
+          "difficulty": 3
+        },
+        {
+          "prompt": "What is 25% of 80?",
+          "answer": "20",
+          "category": "Numbers",
+          "value": 10,
+          "difficulty": 1
+        },
+        {
+          "prompt": "What is the smallest prime greater than 50?",
+          "answer": "53",
+          "category": "Numbers",
+          "value": 20,
+          "difficulty": 3
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "type": "tie",
+      "name": "Sudden death",
+      "questions": [
+        {
+          "prompt": "How many minutes are in a day?",
+          "answer": "1440"
+        },
+        {
+          "prompt": "What is the capital of Canada?",
+          "answer": "Ottawa"
+        },
+        {
+          "prompt": "What is the next prime after 89?",
+          "answer": "97"
+        }
+      ],
+      "settings": {
+        "points": 1,
+        "seconds": 8
+      }
+    }
+  ]
+}
