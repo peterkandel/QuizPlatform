@@ -1,0 +1,105 @@
+name: Windows release
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing approved tag on main (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: windows-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || github.event_name == 'push' && github.event.created && !github.event.deleted
+    runs-on: windows-2025
+    timeout-minutes: 25
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - name: Validate tag syntax
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?\z') { throw 'Invalid version' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify commit and tag
+        id: source
+        run: |
+          $commit = git rev-parse HEAD
+          if (!$commit -or $commit -ne (git rev-parse "refs/tags/$env:RELEASE_TAG^{commit}")) { throw 'Tag mismatch' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $commit -ne $env:GITHUB_SHA) { throw 'Tag changed' }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE) { throw 'Commit is not on main' }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          architecture: x64
+          package-manager-cache: false
+      - run: node distribution/version.js
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: node --test
+      - run: node distribution/build.js
+      - run: node distribution/verify.js
+      - name: Check Windows registration on disposable runner
+        run: ./distribution/runner-install.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+  draft:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: assets
+      - name: Verify and create draft only
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $files = @('QuizPlatform-Setup.exe','QuizPlatform-Portable.zip','Sample-Quizzes.zip','Import-Templates.zip','SHA256SUMS.txt')
+          if (Compare-Object $files (Get-ChildItem -Name)) { throw 'Unexpected files' }
+          $manifest = foreach ($name in $files[0..3]) { (Get-FileHash $name).Hash.ToLowerInvariant() + '  ' + $name }
+          if (Compare-Object $manifest (Get-Content SHA256SUMS.txt)) { throw 'Bad checksum' }
+          $tag = $env:RELEASE_TAG
+          $repo = "repos/$env:GH_REPO"
+          if ((gh api "$repo/commits/refs/tags/$tag" --jq .sha) -ne $env:COMMIT) { throw 'Tag moved' }
+          $prior = @(gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name')
+          if ($prior -contains $tag) { throw 'Existing draft or release. Inspect it manually.' }
+          $notes = "QuizPlatform $tag for Windows x64. Download Setup for the current Windows account or extract the portable ZIP. The Node runtime is included. Use Chrome and a trusted local network. Back up existing data before upgrading. Unsigned Windows executables may show a reputation warning. See https://github.com/$env:GH_REPO/blob/$env:COMMIT/CHANGELOG.md for changes. Built from $env:COMMIT."
+          $flags = @('--draft','--verify-tag','--title',"QuizPlatform $tag",'--notes',$notes)
+          if ($tag.Contains('-')) { $flags += '--prerelease' }
+          gh release create $tag @flags @files
+          $release = gh api "$repo/releases?per_page=100" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object tag_name -eq $tag
+          if (!$release.draft -or $release.assets.Count -ne 5) { throw 'Unexpected draft' }
+          foreach ($file in $files) {
+            $asset = $release.assets | Where-Object name -eq $file
+            $hash = (Get-FileHash $file).Hash.ToLowerInvariant()
+            if ($asset.size -ne (Get-Item $file).Length -or $asset.digest -ne "sha256:$hash") { throw "Asset mismatch $file" }
+            "$file $($asset.size) $hash" >> $env:GITHUB_STEP_SUMMARY
+          }

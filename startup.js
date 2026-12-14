@@ -3,8 +3,8 @@ const path=require('node:path')
 const readline=require('node:readline')
 const {DatabaseSync}=require('node:sqlite')
 
-function run(createServer,portable=false){
-  const dir=path.resolve(__dirname,portable?'../Data':'data')
+function run(createServer,portable=false,installed=false){
+  const dir=path.resolve(__dirname,installed?'../../Data':portable?'../Data':'data')
   const file=path.join(dir,'event.sqlite')
   let server,stopped=false
   function stop(){

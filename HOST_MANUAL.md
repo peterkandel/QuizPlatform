@@ -2,7 +2,7 @@
 
 ## Before doors open
 
-Extract the entire portable folder on local storage. Double-click QuizPlatform.exe and leave the controller open. Host desk opens Chrome at http://127.0.0.1:8787/host. Keep the laptop private. Use the Projector button with an extended desktop. Only the /screen window belongs on the audience display.
+Open QuizPlatform from Start or extract the entire portable folder and double-click QuizPlatform.exe. Leave the controller open. Host desk opens http://127.0.0.1:8787/host. Keep the laptop private. Use the Projector button with an extended desktop. Only the /screen window belongs on the audience display.
 
 In Setup select Full demo → Use this package for a rehearsal, or import your own JSON. Review the clockwise list, starting seats, score rules, penalties and durations. Check each prompt, alternative and reserve in private. Export a copy. Under Review & launch run Check offline readiness, then Save & launch. Launching replaces the roster and progress. Never relaunch to resume.
 

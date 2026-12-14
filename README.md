@@ -1,20 +1,46 @@
 # QuizPlatform
 
-QuizPlatform runs an auditorium quiz from a Windows laptop over IPv4. No cloud service, build, npm install or internet connection is required once Node.js 24, these files and the prepared media are present.
+Run a live quiz from a Windows laptop, project questions and scores, and turn team phones into buzzers. The competition runs on your local network. No accounts, cloud services or internet connection are needed during play.
 
-## Portable Windows edition
+[![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Setup.exe) [![Download portable ZIP](docs/portable.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Portable.zip)
 
-Extract the complete QuizPlatform-Windows-x64.zip to a writable local folder on Windows x64 with .NET Framework 4.8 and Chrome installed. Double-click QuizPlatform.exe. The portable edition includes Node. Keep the controller open. Open Projector from the controller and use an extended display. Data beside the launcher contains private sessions. Stop before moving the folder. Use a separate extracted folder for rehearsals.
+[Latest stable release](https://github.com/peterkandel/QuizPlatform/releases/latest) · [Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
 
-Read [Host manual](HOST_MANUAL.md), [Venue setup](VENUE_SETUP.md), [Rehearsal](TESTING_CHECKLIST.md), [Recovery](TROUBLESHOOTING.md) and [Licenses](THIRD_PARTY_NOTICES.md). For image, audio and video practice select **Full demo** in Setup.
+These links target the latest published stable version. Until the first stable release is published, use the [releases page](https://github.com/peterkandel/QuizPlatform/releases) to check availability.
 
-## Run from source
+![Audience view of a timed question from Signal Open](docs/screen.jpg)
 
-Development uses a separate data directory. With both servers stopped, a copy of a verified SQLite backup can be placed in a fresh portable Data folder as event.sqlite. Keep the original safe.
+## Choose your Windows download
 
-To rebuild from source on Windows use the official Node 24.16.0 x64 runtime, .NET Framework x64 compiler and Windows tar. Stop the portable app before running `node distribution/build.js`. It verifies the pinned runtime and license and writes the extracted app, ZIP and SHA-256 file under dist. Use `node distribution/verify.js` with port 8787 free. The ZIP excludes working databases.
+Use a Windows 11 x64 PC with .NET Framework 4.8 or later, local writable storage and a modern browser. Chrome is the tested browser. The launcher also looks for Microsoft Edge when Chrome is absent. The runtime is bundled. No source checkout, terminal or development tools are needed.
 
-In PowerShell from the project folder run `node --test`, then `node server.js`. Leave that terminal running. Stop with Ctrl+C. The npm equivalents are `npm.cmd test` and `npm.cmd start`.
+- **Installer** — Open QuizPlatform-Setup.exe, choose whether to add a desktop shortcut, select Install and finish. Open QuizPlatform from Start. To update, save a backup, close the controller and run the newer installer. Windows Settings → Apps → Installed apps removes the program. Your data stays in `%LOCALAPPDATA%\QuizPlatform\Data`.
+- **Portable** — Choose Extract All on QuizPlatform-Portable.zip. Open the extracted QuizPlatform folder and double-click QuizPlatform.exe. Keep App and Data beside it. For an update, extract to a new directory and copy the previous Data folder while both applications are stopped.
+- **Security** — The executables are unsigned. SmartScreen may warn about an unfamiliar app. Use this repository's release page, verify the checksum and follow your venue's software policy. Keep Windows protections enabled.
+
+## Host your first event
+
+1. Connect the laptop and phones to a trusted Wi-Fi router or hotspot. They must be able to reach each other on TCP 8787. Leave the controller running.
+2. In **Setup**, choose **Full demo → Use this package → Review & launch → Check offline readiness → Save & launch**. The nine-round demo includes images, audio and video.
+3. Extend the laptop desktop. Open **Projector** on the audience display, enable sound and press F11. Keep the answers and judging controls on the laptop.
+4. Select **Join QR**. Have one phone per team scan the code or enter the displayed address. Compare the pairing codes and approve each team.
+5. Show the rules and start the round. Use C for correct, W for incorrect, S for skip and P for pause. Pause before using **Save backup**. End with **Stop and close**.
+
+![Private host showing a demo answer, upcoming question and projector preview](docs/host.jpg)
+
+## Features and help
+
+- Direct, clockwise pass, rapid fire, buzzer, audiovisual, category selection and sudden death rounds.
+- Private question editor, versioned JSON import and export, offline media, team approval and phone replacement.
+- Live scoring, timed judging, undo, private quizmaster view, audience standings and recovery after restart.
+
+If the host fails to open, visit [Host](http://127.0.0.1:8787/host) on the laptop. If phones cannot connect, check the selected adapter and router isolation. See [Troubleshooting](TROUBLESHOOTING.md).
+
+[Host manual](HOST_MANUAL.md) · [Venue setup](VENUE_SETUP.md) · [Rehearsal checklist](TESTING_CHECKLIST.md) · [Import guide](IMPORT_GUIDE.md) · [Changes](CHANGELOG.md)
+
+## Licensing
+
+The repository does not currently specify a license for the original application code. Bundled third-party components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Prepare a quiz
 
@@ -63,6 +89,16 @@ Typography uses installed system fonts. All nine original cues are synthesized w
 Restart with the same command. SQLite restores the saved quiz, scores, roster, requests, bindings, network preference and order from `data/event.sqlite`. Live quizzes recover paused. Check the remaining time and resume. Standalone buzzing recovers closed. Closing a browser tab leaves the server clock running. Keep the same IP and browser with cookies enabled. Tabs in a profile share a device cookie for seven days. If the address changes, rescan and approve replacement. Back up the data folder with the server stopped. It contains private material.
 
 Use a trusted private network. HTTP traffic is unencrypted. Only loopback can administer. Keep team names public-safe. Timing follows server receipt of complete requests, so network latency can affect placement. A phone may continue to appear online briefly after loss of signal. Keep browsers foregrounded.
+
+## Developers · Run from source
+
+Development uses a separate data directory. With both servers stopped, a copy of a verified SQLite backup can be placed in a fresh portable Data folder as event.sqlite. Keep the original safe.
+
+To rebuild from source on Windows use the official Node 24.16.0 x64 runtime, .NET Framework x64 compiler and Windows tar. Stop the portable app before running `node distribution/build.js`. It verifies the pinned runtime and license and writes the installer, archives and SHA-256 manifest under dist/release. Use `node distribution/verify.js` with port 8787 free. The ZIP excludes working databases.
+
+In PowerShell from the project folder run `node --test`, then `node server.js`. Leave that terminal running. Stop with Ctrl+C. The npm equivalents are `npm.cmd test` and `npm.cmd start`.
+
+See [RELEASE.md](RELEASE.md) for reproducible build steps, versioning and draft release checks.
 
 ## Code
 

@@ -1,8 +1,8 @@
 QUIZPLATFORM   /   SIGNAL
-Windows x64 portable edition
+Windows x64 edition
 
-1. Extract the whole ZIP into a writable local folder. Keep App beside QuizPlatform.exe.
-2. Install Google Chrome before travelling to the venue. No separate Node installation is needed.
+1. For portable use, extract the whole ZIP into a writable local folder. Keep App beside QuizPlatform.exe.
+2. Installed users can use Start > QuizPlatform. Chrome is preferred. Windows Edge is the fallback.
 3. Double-click QuizPlatform.exe. Keep its small window open throughout the event.
 4. In Host choose Setup, then Full demo, Use this package, Review & launch,
    Check offline readiness and Save & launch.
@@ -12,7 +12,8 @@ Windows x64 portable edition
 7. Pause play, choose Save backup and wait for verification. Use Stop and close
    in the launcher to save and disconnect. Reopen this same folder to resume.
 
-The launcher creates Data beside App. Keep that folder private. Backups are in
+Portable data lives beside App. Installed data lives in %LOCALAPPDATA%\QuizPlatform\Data.
+Keep that folder private. Backups are in
 Data\Backups. Closing Chrome alone leaves the server running.
 
 If port 8787 is busy, stop your previous quiz server before starting another.

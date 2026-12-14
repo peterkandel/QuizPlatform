@@ -18,7 +18,8 @@ class Launcher : Form {
         Application.Run(new Launcher());
     }
     Launcher() {
-        Text = "QuizPlatform | Signal";
+        Text = "QuizPlatform | Signal " + Application.ProductVersion;
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -56,8 +57,11 @@ class Launcher : Form {
         Controls.Add(b);
     }
     void Open(string page) {
+        foreach (string relative in new[]{@"Google\Chrome\Application\chrome.exe",@"Microsoft\Edge\Application\msedge.exe"})
         foreach (var location in new [] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData }) {
-            string browser = Path.Combine(Environment.GetFolderPath(location), @"Google\Chrome\Application\chrome.exe");
+            string folder=Environment.GetFolderPath(location);
+            if (String.IsNullOrEmpty(folder)) continue;
+            string browser = Path.Combine(folder,relative);
             if (!File.Exists(browser)) continue;
             try {
                 Process.Start(new ProcessStartInfo(browser, "--new-window " + address + page) { UseShellExecute=false });
@@ -69,7 +73,7 @@ class Launcher : Form {
     void Start() {
         try {
             string app = Path.Combine(root,"App");
-            var info = new ProcessStartInfo(Path.Combine(app,"node.exe"),"server.js --portable");
+            var info = new ProcessStartInfo(Path.Combine(app,"node.exe"),File.Exists(Path.Combine(root,"installed.version"))?"server.js --installed":"server.js --portable");
             info.WorkingDirectory=app;
             info.UseShellExecute=false;
             info.CreateNoWindow=true;

@@ -9,6 +9,7 @@ Work only on the explicitly authorized stage.
 2. Quiz engine and question management
 3. Professional UI/UX and presentation
 4. Testing, optimization and distribution
+5. Windows installer, portable distribution and GitHub Releases
 
 At the end of EACH stage, run all relevant automated tests and verification, fix issues and rerun. Launch locally for owner review. Give exact access and test instructions, a concise personal inspection checklist, changes, limitations and independent decisions. STOP and ask for review. For requested changes implement, retest, relaunch and repeat review.
 
@@ -18,6 +19,8 @@ Only after explicit commit approval commit reviewed changes, show hash and desti
 
 Never automatically commit, push, rewrite history, force-push or advance to another stage. Wait for explicit instructions.
 
-After verifying the approved final push, ask whether the owner wants a version tag and GitHub release. Never tag, create a release or publish without explicit permission. Keep portable builds and private databases out of commits.
+For releases, read RELEASE.md first. Build and test the installer and portable package locally, show package locations and a physical test checklist, then stop for implementation approval. Keep private data and generated binaries out of commits. Apply the separate commit and push gates above even for workflow repairs.
+
+After verifying synchronization, ask explicitly for approval to create and push the exact version tag at the reviewed SHA and trigger the draft workflow. Monitor through completion. Diagnose failures, never move tags or overwrite existing assets. Verify every draft attachment by name, size and SHA-256. Present the draft notes, version and asset list and request separate explicit permission to publish. Only after publication approval publish, verify the release, downloads and README links, then supply URLs and stop. Never change visibility without separate explicit permission.
 
 The owner runs Git commit and push commands in their own terminal. At the appropriate approval gates supply the commands separately, verify the local commit and remote synchronization, and leave all other engineering work to the assistant.

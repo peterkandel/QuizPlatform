@@ -37,10 +37,18 @@ Chrome checks covered 1920×1080, 1366×768 and 1280×720 rendering, 360×800 an
 
 Limitations include desktop Chrome viewport simulation rather than physical Android or iOS verification, browser playback permissions and venue-dependent sound and contrast. Extremely large rosters or dense text reduce type size. Both private roles run on the host laptop. Branding stays on the laptop and is separate from exported v1 event packages.
 
-## Stage 4 · implementation review pending
+## Stage 4 · Approved and synchronized
 
 Stage 3 synchronized on main at 6c0d930. Added portable launcher, verified database backups, checkpoint migration, stale input and validation fixes, bounded media delivery, nine-round offline demo and operator documentation. See CHANGELOG.md.
 
 Automated coverage includes complete 3, 5 and 10 team simulations, concurrent local phones, process failure, restored backups and 2,160 questions over 12 simulated hours. Run node --test and follow README for the Windows archive check. Physical rehearsal remains open in TESTING_CHECKLIST.md. The portable folder is writable and unsigned. It requires local Chrome, a trusted network and a free TCP port 8787. A checkpoint runs every two seconds during timed play. Keep independent records for power loss.
 
-Await owner review. Follow the separate commit and push approvals in AGENTS.md and ask about tagging and release only after verifying the final push.
+Verified main at 656c7fb locally and on GitHub before Stage 5.
+
+## Stage 5 · Release engineering · implementation approved
+
+Owner approved the implementation. Commit, push, version tag, draft verification and publication remain separate steps.
+
+GitHub reported a public repository and no tags or releases at the initial inspection. Proposed first stable version v1.0.0. Added a per-user Windows setup wizard, versioned Signal icon and launcher, data-preserving repair and removal, separate portable and example archives, checksums, actual Chrome screenshots and a tag-driven draft workflow. See RELEASE.md.
+
+Local checks cover the isolated installation engine, repair, preserved event database, uninstall, portable Chrome startup, projector, sample imports and recovery. The isolated harness skips Windows profile registration. Hosted registration checks await an approved tag. Clean Windows, venue hardware, cross-version upgrades and SmartScreen behavior still need confirmation. GitHub draft assets and published download links remain unverified until their separate gates. No visibility change authorized.

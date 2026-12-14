@@ -222,6 +222,6 @@ function createServer(file) {
 }
 
 if (require.main === module) {
-  require('./startup').run(createServer,process.argv.includes('--portable'))
+  require('./startup').run(createServer,process.argv.includes('--portable') || process.argv.includes('--installed'),process.argv.includes('--installed'))
 }
 module.exports = {createServer}
