@@ -1,0 +1,130 @@
+const http = require('node:http')
+const os = require('node:os')
+const fs = require('node:fs')
+const path = require('node:path')
+const {randomUUID, createHash} = require('node:crypto')
+const {DatabaseSync} = require('node:sqlite')
+const QR = require('./vendor/QRCode')
+const {initial, change, view, Invalid} = require('./event')
+
+function networks() {
+  const entries = Object.entries(os.networkInterfaces())
+  const priority = name => /virtual|vethernet|vmware/i.test(name) ? 2 : /wi-fi|ethernet/i.test(name) ? 0 : 1
+  return entries.sort(([a],[b]) => priority(a)-priority(b))
+    .flatMap(([,nets]) => nets.filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address))
+    .concat('127.0.0.1')
+}
+
+function qrImage(url) {
+  const code = new QR(3,1)
+  code.addData(url)
+  code.make()
+  const cells = code.modules.flatMap((row,y) => row.map((black,x) => black ? 'M'+x+' '+y+'h1v1h-1z' : '')).join('')
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="white"/><path d="'+cells+'"/></svg>'
+}
+
+function createServer(file) {
+  const db = new DatabaseSync(file)
+  db.exec('CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL)')
+  const save = db.prepare('INSERT OR REPLACE INTO event VALUES (1,?)')
+  const row = db.prepare('SELECT snapshot FROM event WHERE id=1').get()
+  let state = row ? JSON.parse(row.snapshot) : initial()
+  if (state.phase === 'open') {
+    state.phase = 'closed'
+    save.run(JSON.stringify(state))
+  }
+
+  const clients = new Set()
+  let addresses = networks()
+  const selected = () => addresses.includes(state.address) ? state.address : addresses[0]
+  const joinURL = () => 'http://' + selected() + ':' + server.address().port + '/'
+  function broadcast(hostOnly = false) {
+    if (!server.listening) return
+    const online = new Set([...clients].map(c => c.device).filter(Boolean))
+    for (const {res,role,device} of clients) {
+      if (hostOnly && role !== 'host') continue
+      const data = view(state,role,device,online)
+      if (role !== 'phone') data.url = joinURL()
+      if (role === 'host') Object.assign(data,{addresses,address:selected()})
+      if (!res.write('data: '+JSON.stringify(data)+'\n\n')) res.destroy()
+    }
+  }
+  const timer = setInterval(() => {
+    addresses = networks()
+    broadcast()
+  },5000).unref()
+
+  const files = new Map(['/','/screen','/host','/app.js','/style.css'].map(route => {
+    const asset = route.includes('.')
+    return [route,[fs.readFileSync(path.join(__dirname,asset ? route : 'index.html')),
+      asset ? route.endsWith('js') ? 'text/javascript' : 'text/css' : 'text/html']]
+  }))
+  const server = http.createServer(async (req,res) => {
+    const route = req.url.split('?')[0]
+    const local = req.socket.remoteAddress === '127.0.0.1' && req.headers.host === '127.0.0.1:'+server.address().port
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    res.setHeader('X-Content-Type-Options','nosniff')
+    function reply(status, body='', type='text/plain') {
+      res.writeHead(status,{'Content-Type':type+'; charset=utf-8'})
+      res.end(body)
+    }
+    if (['/host','/events/host','/admin'].includes(route) && !local) return reply(403,'Use the laptop host link.')
+    const token = req.headers.cookie?.match(/(?:^|; *)quizDevice=([a-f0-9-]{36})(?:;|$)/)?.[1]
+    const device = token && createHash('sha256').update(token).digest('hex')
+    if (req.method === 'GET') {
+      if (route === '/' && !token) res.setHeader('Set-Cookie','quizDevice='+randomUUID()+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800')
+      if (files.has(route)) return reply(200,...files.get(route))
+      if (route === '/qr') return reply(200,qrImage(joinURL()),'image/svg+xml')
+      if (!['/events/host','/events/phone','/events/screen'].includes(route)) return reply(404)
+      const role = route.split('/')[2]
+      req.socket.setKeepAlive(true,5000)
+      if (role === 'phone' && !device) return reply(403,'Enable cookies')
+      res.writeHead(200,{'Content-Type':'text/event-stream'})
+      res.write('retry: 1200\n\n')
+      const client = {res,role,device:role === 'phone' ? device : null}
+      clients.add(client)
+      res.on('close',() => {
+        clients.delete(client)
+        if (client.device) broadcast(true)
+      })
+      return broadcast()
+    }
+    if (req.method !== 'POST' || !['/admin','/play'].includes(route)) return reply(404)
+    if (req.headers.origin !== 'http://'+req.headers.host || req.headers['content-type'] !== 'application/json') return reply(403)
+    try {
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > 2048) return reply(413)
+      }
+      const input = JSON.parse(body)
+      if (!input || typeof input.action !== 'string') return reply(400)
+      const playerAction = ['join','cancel','buzz'].includes(input.action)
+      if (playerAction !== (route === '/play') || (playerAction && !device)) return reply(403)
+      // Serialize validation, durable write and publication in one event-loop turn.
+      const next = structuredClone(state)
+      change(next,input,device,addresses)
+      save.run(JSON.stringify(next))
+      state = next
+      broadcast()
+      reply(200)
+    } catch (e) {
+      if (e instanceof Invalid) return reply(409,e.message)
+      if (e instanceof SyntaxError) return reply(400)
+      console.error(e)
+      reply(500,'Server error. Check the laptop console.')
+    }
+  })
+  server.on('close',() => { clearInterval(timer); db.close() })
+  return server
+}
+
+if (require.main === module) {
+  const folder = path.join(__dirname,'data')
+  fs.mkdirSync(folder,{recursive:true})
+  createServer(path.join(folder,'event.sqlite')).listen(8787,'0.0.0.0',() =>
+    console.log('Host http://127.0.0.1:8787/host   Projector http://127.0.0.1:8787/screen'))
+}
+module.exports = {createServer}

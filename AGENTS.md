@@ -1,0 +1,17 @@
+# QuizPlatform working agreement
+
+The owner is creative director. Own engineering, architecture, implementation, testing and routine decisions without asking about them. Preserve existing work, offline Windows operation, license notices and separation of public and private data. Use main. Read PROGRESS.md before working.
+
+Work only on the explicitly authorized stage.
+1. Foundation and networking
+2. Quiz engine and question management
+3. Professional UI/UX and presentation
+4. Testing, optimization and distribution
+
+At the end of EACH stage, run all relevant automated tests and verification, fix issues and rerun. Launch locally for owner review. Give exact access and test instructions, a concise personal inspection checklist, changes, limitations and independent decisions. STOP and ask for review. For requested changes implement, retest, relaunch and repeat review.
+
+Only after explicit implementation approval inspect git status and the complete diff including new files and staged work. Check for secrets, credentials, unnecessary files and unrelated changes. Propose a meaningful Conventional Commit message and ask explicitly for commit permission. Implementation approval never authorizes committing.
+
+Only after explicit commit approval commit reviewed changes, show hash and destination branch and ask separately for explicit push permission. Commit approval never authorizes pushing. Only after push approval push to the agreed branch, verify the remote branch contains the commit, report synchronization and STOP.
+
+Never automatically commit, push, rewrite history, force-push or advance to another stage. Wait for explicit instructions.

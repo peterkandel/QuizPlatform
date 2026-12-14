@@ -1,0 +1,143 @@
+const $ = id => document.getElementById(id)
+const role = location.pathname.slice(1) || 'phone'
+document.body.className = role
+document.title = 'QuizPlatform · ' + role
+let state, stream, last, busy = false
+
+async function send(action, fields = {}) {
+  if (busy || !state) return false
+  busy = true
+  $('error').textContent = ''
+  if (action === 'buzz') $('buzz').disabled = true
+  try {
+    const res = await fetch(role === 'host' ? '/admin' : '/play', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,...fields}), signal:AbortSignal.timeout(5000)
+    })
+    if (!res.ok) throw Error(await res.text() || 'Action failed')
+    return true
+  } catch (e) {
+    $('error').textContent = e.message
+    return false
+  } finally {
+    busy = false
+    if (state && role === 'phone') phone(state)
+  }
+}
+
+for (const action of ['add','join','capacity']) {
+  $(action).onsubmit = async event => {
+    event.preventDefault()
+    const input = $(action).querySelector('input')
+    if (action === 'capacity') await send('limit',{limit:Number(input.value)})
+    else if (await send(action,{name:input.value})) input.value = ''
+  }
+}
+for (const action of ['reset','open','close','lobby','cancel']) {
+  $(action).onclick = () => {
+    if (state?.order?.length && action !== 'close' && !confirm('Clear the current buzz order?')) return
+    send(action)
+  }
+}
+$('network').onchange = e => send('address',{address:e.target.value})
+$('buzz').onclick = () => send('buzz',{round:state?.round})
+
+function element(tag,text) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+function button(label,click,disabled=false) {
+  const node = element('button',label)
+  node.onclick = click
+  node.disabled = disabled
+  return node
+}
+function row(name,status,...buttons) {
+  const node = element('div','')
+  node.className = 'row'
+  node.append(element('b',name),element('small',status),...buttons)
+  return node
+}
+function host(s,old) {
+  const open = s.phase === 'open'
+  $('open').disabled = open
+  $('close').disabled = !open
+  $('link').href = $('link').textContent = s.url
+  if (s.limit !== old?.limit) $('limit').value = s.limit
+  $('count').textContent = s.teams.length+' / '+s.limit
+  if (JSON.stringify(s.addresses) !== JSON.stringify(old?.addresses))
+    $('network').replaceChildren(...s.addresses.map(ip => new Option(ip,ip)))
+  $('network').value = s.address
+  $('roster').replaceChildren(...s.roster.map(({id,name,status},i) =>
+    row(name,status,
+      button('↑',()=>send('move',{id,step:-1}),!i),
+      button('↓',()=>send('move',{id,step:1}),i === s.teams.length-1),
+      button('Rename',()=>{
+        const value = prompt('Team name',name)
+        if (value) send('rename',{id,name:value})
+      }),
+      button('Unpair',()=>confirm('Disconnect '+name+'?') && send('release',{id}),status === 'Unpaired'),
+      button('Remove',()=>confirm('Remove '+name+' and its buzz?') && send('remove',{id}),open))))
+  $('requests').replaceChildren(...s.requests.map(({id,name,online}) => {
+    const match = s.roster.find(t => t.name.toLowerCase() === name.toLowerCase())
+    const replace = match && match.status !== 'Unpaired'
+    return row(name,id.slice(0,6)+' · '+(online ? 'Online' : 'Offline'),
+      button(replace ? 'Replace phone' : match ? 'Pair' : 'Approve',()=>{
+        if (!replace || confirm('Revoke the previous phone for '+name+'?'))
+          send('approve',{id,target:match?.id ?? null})
+      },open || !online || (!match && s.teams.length >= s.limit)),
+      button('Reject',()=>send('reject',{id})))
+  }))
+  if (!s.requests.length) $('requests').textContent = 'No pending requests'
+  $('queue').replaceChildren(...s.order.map(name=>element('li',name)))
+}
+function phone(s) {
+  const open = s.phase === 'open'
+  $('title').textContent = s.name || s.pending || 'Join a team'
+  $('join').hidden = !!(s.name || s.pending || open)
+  $('cancel').hidden = !s.pending
+  $('buzz').hidden = !s.name
+  $('buzz').disabled = busy || !open || !!s.position
+  $('status').textContent = s.position ? 'Position '+s.position :
+    s.pending ? 'Show the host this code · '+s.code : s.name ? open ? 'Buzz now' : 'Waiting for the host' :
+    open ? 'Joining resumes when buzzing closes.' : 'Use one phone per team. Enter the same name to replace a phone.'
+}
+function render(s) {
+  const old = state
+  state = s
+  $(role).hidden = false
+  if (role === 'phone') return phone(s)
+  const lobby = s.phase === 'join'
+  $('title').textContent = lobby ? role === 'host' ? 'Team check-in' : 'Join the quiz' :
+    s.phase === 'open' ? 'Buzz now' : 'Buzzing closed'
+  if (role === 'host') return host(s,old)
+  $('instructions').hidden = !lobby
+  if (s.url !== old?.url) $('qr').src = '/qr?'+encodeURIComponent(s.url)
+  $('url').textContent = s.url
+  $('teams').textContent = s.teams.join('  ·  ')
+  $('order').replaceChildren(...s.order.map(name=>element('li',name)))
+}
+function disconnected() {
+  state = null
+  $('connection').textContent = 'Reconnecting…'
+  $('buzz').disabled = true
+  $('host').inert = true
+}
+function connect() {
+  stream?.close()
+  disconnected()
+  last = Date.now()
+  stream = new EventSource('/events/'+role)
+  stream.onerror = disconnected
+  stream.onmessage = event => {
+    last = Date.now()
+    $('connection').textContent = role+' • Live'
+    $('host').inert = false
+    if (!state || JSON.stringify(state) !== event.data) render(JSON.parse(event.data))
+  }
+}
+setInterval(()=>{ if (Date.now()-last > 12000) connect() },2000)
+window.addEventListener('online',connect)
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden && Date.now()-last > 5000) connect() })
+connect()

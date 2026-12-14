@@ -1,0 +1,10 @@
+node_modules/
+data/
+*.log
+.env*
+*.sqlite*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+prototype/

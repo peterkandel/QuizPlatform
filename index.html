@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuizPlatform</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><strong>QUIZ<span> / </span>PLATFORM</strong><small id="connection">Connecting…</small></header>
+<main>
+<h1 id="title"></h1>
+<p id="error" role="alert"></p>
+<section id="host" hidden>
+<nav><button id="lobby">Show QR</button><button id="open">Open buzzing</button><button id="close">Close</button><button id="reset">Reset order</button><a href="/screen" target="_blank" rel="noopener">Projector ↗</a></nav>
+<div class="row"><label>Network <select id="network"></select></label><a id="link" target="_blank" rel="noopener"></a></div>
+<div class="columns">
+<article><h2>Teams <span id="count"></span></h2>
+<form id="capacity"><label>Limit <input type="number" min="1" max="32" id="limit" required></label><button>Set limit</button></form>
+<form id="add"><input aria-label="New team" placeholder="New team name" maxlength="32" required><button>Add team</button></form>
+<div id="roster"></div></article>
+<article><h2>Phone requests</h2><div id="requests"></div><h2>Buzz order</h2><ol id="queue"></ol></article>
+</div></section>
+<section id="screen" hidden>
+<div id="instructions"><img id="qr" alt="Scan to join the quiz">
+<div><ol><li>Join the event Wi-Fi.</li><li>Scan the code or visit<br><strong id="url"></strong></li><li>Enter your team name.<br>Wait for host approval.</li></ol></div></div>
+<p id="teams"></p><ol id="order"></ol>
+</section>
+<section id="phone" hidden>
+<form id="join"><input aria-label="Team name" placeholder="Team name" maxlength="32" required><button>Request access</button></form>
+<button id="cancel" hidden>Cancel request</button>
+<button id="buzz" disabled hidden>BUZZ</button>
+<p id="status" aria-live="polite"></p>
+</section>
+</main>
+</body></html>
