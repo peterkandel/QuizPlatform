@@ -1,6 +1,7 @@
 const {randomUUID} = require('node:crypto')
 
 const engine = require('./engine')
+const presentation=require('./presentation')
 const {Invalid} = engine
 function check(condition, message = 'Action unavailable. Check the current state.') {
   if (!condition) throw new Invalid(message)
@@ -18,6 +19,7 @@ function nameOf(value) {
 
 function change(s, input, device, addresses) {
   const {action, id} = input
+  if (['sound','brand','scene'].includes(action)) return presentation.configure(s,input)
   if (s.game) {
     if (action==='game') {
       check(input.op!=='timeout')
@@ -128,7 +130,12 @@ function view(s, role, device, online) {
       position:team && order.indexOf(team.id)+1, round:team && phase === 'open' ? s.round : null}
   }
   const result = {phase, teams:teams.map(t => t.name), order:order.map(id => teams.find(t => t.id === id).name)}
-  if (s.game) result.game=engine.projection(s,role==='host')
+  if (s.show) result.show=s.show
+  if (s.cue) result.cue=s.cue
+  if (s.game) {
+    result.game=engine.projection(s,role==='host')
+    presentation.present(s,result,role==='host')
+  }
   if (role === 'host') {
     result.limit = s.limit
     result.requests = s.requests.map(({id,name,device}) => ({id,name,online:online.has(device)}))

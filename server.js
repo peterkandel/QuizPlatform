@@ -7,6 +7,7 @@ const {DatabaseSync} = require('node:sqlite')
 const QR = require('./vendor/QRCode')
 const {initial, change, view, Invalid} = require('./event')
 const engine = require('./engine')
+const {cue}=require('./presentation')
 const {library,parse}=require('./library')
 
 function networks() {
@@ -28,6 +29,7 @@ function qrImage(url) {
 function createServer(file) {
   const db = new DatabaseSync(file)
   const books=library(db)
+  db.exec('CREATE TABLE IF NOT EXISTS branding(name TEXT PRIMARY KEY, body TEXT NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL)')
   const save = db.prepare('INSERT OR REPLACE INTO event VALUES (1,?)')
   const row = db.prepare('SELECT snapshot FROM event WHERE id=1').get()
@@ -51,7 +53,8 @@ function createServer(file) {
       if (hostOnly && role !== 'host') continue
       const data = view(state,role,device,online)
       if (role !== 'phone') data.url = joinURL()
-      if (role === 'host') Object.assign(data,{addresses,address:selected(),revision:state.revision})
+      if (role === 'host') Object.assign(data,{addresses,address:selected(),revision:state.revision,
+        publicView:{...view(state,'screen',null,online),url:joinURL()}})
       if (data.game?.deadline) data.serverTime=Date.now()
       if (res.writableLength>2000000) res.destroy()
       else res.write('data: '+JSON.stringify(data)+'\n\n')
@@ -71,15 +74,18 @@ function createServer(file) {
     if (!state.game?.p.deadline || state.game.p.deadline>Date.now()) return
     const next=structuredClone(state)
     engine.command(next,{op:'timeout'})
+    cue(state,next,{action:'game',op:'timeout'})
     next.revision=randomUUID()
     commit(next)
   }
   const tick=setInterval(()=>{
     try {expire()} catch(e) {console.error('Timer update failed',e)}
   },100).unref()
-  const files = new Map(['/','/screen','/host','/app.js','/live.js','/style.css','/studio','/studio.js','/format.js','/examples/all-rounds.json','/examples/minimal.json'].map(route => {
+  const files = new Map(['/','/screen','/host','/app.js','/live.js','/signal.js','/stage.js','/sounds.js','/style.css','/signal.css','/studio','/studio.js','/format.js','/examples/all-rounds.json','/examples/minimal.json'].map(route => {
     const asset = route.includes('.')
-    return [route,[fs.readFileSync(path.join(__dirname,asset ? route : route==='/studio'?'studio.html':'index.html')),
+    const page={'/host':'index.html','/':'phone.html','/studio':'studio.html','/screen':'screen.html'}
+    const content=fs.readFileSync(path.join(__dirname,asset ? route : page[route]))
+    return [route,[content,
       asset ? route.endsWith('js') ? 'text/javascript' : route.endsWith('json')?'application/json':'text/css' : 'text/html']]
   }))
   const server = http.createServer(async (req,res) => {
@@ -88,15 +94,25 @@ function createServer(file) {
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     res.setHeader('X-Content-Type-Options','nosniff')
+    if(route==='/screen') res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
     function reply(status, body='', type='text/plain') {
       res.writeHead(status,{'Content-Type':type+'; charset=utf-8'})
       res.end(body)
     }
-    if ((['/host','/events/host','/admin','/studio','/studio.js','/library','/validate'].includes(route) || route.startsWith('/examples/')) && !local) return reply(403,'Use the laptop host link.')
+    if ((['/host','/events/host','/admin','/studio','/studio.js','/library','/validate','/rundown','/signal.js'].includes(route) || route.startsWith('/examples/')) && !local) return reply(403,'Use the laptop host link.')
     if (route==='/studio') res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https:; img-src 'self' data:; media-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
     const token = req.headers.cookie?.match(/(?:^|; *)quizDevice=([a-f0-9-]{36})(?:;|$)/)?.[1]
     const device = token && createHash('sha256').update(token).digest('hex')
     if (req.method === 'GET') {
+      if(route==='/rundown') {
+        if(!state.game) return reply(404)
+        const {r}=engine.context(state)
+        return reply(200,JSON.stringify(r.questions.map(({prompt,reserve,team})=>({prompt,reserve,team}))),'application/json')
+      }
+      if(route==='/logo') {
+        if(!state.show?.logo) return reply(404)
+        return books.serve(state.show.logo,req,res)
+      }
       if (route==='/library') {
         const name=new URL(req.url,'http://localhost').searchParams.get('name')
         try {return reply(200,JSON.stringify(name?books.read(name):books.list()),'application/json')}
@@ -104,7 +120,7 @@ function createServer(file) {
       }
       if (route.startsWith('/current/')) {
         const p=state.game?.p
-        if (!p || route!=='/current/'+p.serial || ['ready','final','complete'].includes(p.stage)) return reply(404)
+        if (!p || p.paused || (p.scene && p.scene!=='live') || route!=='/current/'+p.serial || ['ready','final','complete'].includes(p.stage)) return reply(404)
         const media=engine.context(state).q?.media
         if (!media) return reply(404)
         return books.serve(media,req,res)
@@ -134,7 +150,7 @@ function createServer(file) {
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > (packageRoute?64000000:local?32000:2048)) return reply(413,'Package too large')
+        if (body.length > (packageRoute?64000000:local?1500000:2048)) return reply(413,'Package too large')
       }
       const input = packageRoute ? parse(body) : JSON.parse(body)
       if (packageRoute) {
@@ -148,15 +164,27 @@ function createServer(file) {
       // Serialize validation, durable write and publication in one event-loop turn.
       expire()
       const next = structuredClone(state)
-      if (input.action==='launch') {
+      if(input.action==='logo'){
+        next.show??={}
+        next.show.logo=input.media===null?null:books.logo(input.media)
+      } else if (input.action==='launch') {
         engine.requireRule(!state.game,'Exit the active event in Host before starting another.')
         engine.requireRule(typeof input.name==='string')
         engine.start(next,books.prepare(input.name))
       } else {
-        if (['game','exit'].includes(input.action)) engine.requireRule(state.game && input.revision===state.revision,'State changed. Check the current question.')
+        if (['game','exit','scene'].includes(input.action)) engine.requireRule(state.game && input.revision===state.revision,'State changed. Check the current question.')
         change(next,input,device,addresses)
       }
-      if (['game','launch','exit'].includes(input.action)) next.revision=randomUUID()
+      if (['game','launch','exit','scene'].includes(input.action)) next.revision=randomUUID()
+      if(input.action==='launch' || input.action==='exit'){
+        const brand=db.prepare('SELECT body FROM branding WHERE name=?').get(next.game?.quiz.name||'')
+        next.show={sound:state.show?.sound,...JSON.parse(brand?.body||'{}')}
+      }
+      if(input.action==='brand' || input.action==='logo'){
+        const {label,logo}=next.show
+        db.prepare('INSERT OR REPLACE INTO branding VALUES (?,?)').run(next.game?.quiz.name||'',JSON.stringify({label,logo}))
+      }
+      cue(state,next,input)
       commit(next)
       reply(200)
     } catch (e) {

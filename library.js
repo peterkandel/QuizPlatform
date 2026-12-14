@@ -85,6 +85,13 @@ function library(db) {
     res.writeHead(range?206:200,{'Content-Type':media.mime,'Accept-Ranges':'bytes','Content-Length':last-first+1})
     res.end(data.subarray(first,last+1))
   }
-  return {inspect,read,save,prepare,serve,list:()=>db.prepare('SELECT name FROM packages ORDER BY name').all().map(x=>x.name)}
+  function logo(media){
+    requireRule(['image/png','image/jpeg','image/webp'].includes(media?.mime) && typeof media.src==='string' && media.src.startsWith('data:'+media.mime+';base64,'),'Choose a PNG, JPEG or WebP image')
+    const bytes=decode(media)
+    const id=createHash('sha256').update(bytes).digest('hex')
+    db.prepare('INSERT OR IGNORE INTO media VALUES (?,?)').run(id,bytes)
+    return {id,mime:media.mime}
+  }
+  return {inspect,read,save,prepare,serve,logo,list:()=>db.prepare('SELECT name FROM packages ORDER BY name').all().map(x=>x.name)}
 }
 module.exports={library,parse}

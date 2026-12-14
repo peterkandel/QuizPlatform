@@ -10,7 +10,7 @@ function client(pathname) {
     append() {}
     replaceChildren(...children) { this.children = children }
   }
-  for (const [,id] of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))
+  for (const [,id] of fs.readFileSync(pathname==='/'?'phone.html':'index.html','utf8').matchAll(/id="([^"]+)"/g))
     nodes[id] = new Element()
   let stream
   const context = {
@@ -24,17 +24,15 @@ function client(pathname) {
 
 test('client state transitions with simulated DOM and stream interruptions',()=>{
   const phone = client('/')
-  const screen = client('/screen')
   const host = client('/host')
   const s = initial()
   const url = 'http://192.168.1.4:8787/'
   function render() {
     phone.render(view(s,'phone','device'))
-    screen.render({...view(s,'screen'),url})
     host.render({...view(s,'host',null,new Set(['device'])),url,addresses:['192.168.1.4']})
   }
   render()
-  assert.equal(screen.nodes.url.textContent,url)
+  assert.equal(host.nodes.link.textContent,url)
   assert.equal(phone.nodes.join.hidden,false)
   change(s,{action:'join',name:'Ruby'},'device')
   render()
@@ -46,7 +44,7 @@ test('client state transitions with simulated DOM and stream interruptions',()=>
   assert.equal(phone.nodes.buzz.disabled,true)
   change(s,{action:'open'})
   render()
-  assert.equal(screen.nodes.instructions.hidden,true)
+  assert.equal(view(s,'screen').phase,'open')
   assert.equal(phone.nodes.buzz.disabled,false)
   phone.disconnect()
   assert.equal(phone.nodes.buzz.disabled,true)
@@ -55,6 +53,7 @@ test('client state transitions with simulated DOM and stream interruptions',()=>
   change(s,{action:'buzz',round:s.round},'device')
   render()
   assert.equal(phone.nodes.buzz.disabled,true)
-  assert.equal(screen.nodes.order.children[0].textContent,'Ruby')
+  assert.equal(view(s,'screen').order[0],'Ruby')
+  assert.match(phone.nodes.status.textContent,/registered · Position 1/)
   assert.equal(host.nodes.queue.children[0].textContent,'Ruby')
 })

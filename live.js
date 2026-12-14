@@ -10,7 +10,7 @@ setInterval(updateClock,150)
 function game(op,fields={}) {return send('game',{op,...fields})}
 function playMedia(g,old) {
   const box=$('media')
-  if(!g.media) {box.replaceChildren();return}
+  if(!g.media || g.paused) {box.replaceChildren();return}
   const image=g.media.mime.startsWith('image')
   if(g.serial!==old?.serial || !box.firstChild) {
     const node=document.createElement(image?'img':g.media.mime.split('/')[0])
@@ -49,20 +49,28 @@ function live(s,old) {
   $('scores').replaceChildren(...g.scores.map(t=>element('b',t.name+'  '+t.score)))
   const panel=$('question')
   panel.replaceChildren()
+  $('script').scrollTop=0
+  panel.classList.toggle('long',(g.prompt?.length||0)>140)
+  if(g.paused) panel.append(element('h2','Clock stopped'),element('p','Check the team and time before resuming.'))
+  else if(g.stage==='ready')panel.append(element('h2',g.round),element('p',g.rules))
   if(g.stage==='final') {
     panel.append(element('h2','Final standings'),...g.ranks.map(t=>element('div','#'+t.rank+'   '+t.name+' · '+t.score)))
   } else if(!g.paused) {
     if(g.tied)panel.append(element('small','Tie-break · '+g.tied.join(' / ')))
     if(g.stage==='complete') panel.append(element('h2',g.type==='tie' && !g.winner?'Still tied · additional questions needed':'Round complete'))
     if(g.stage==='listening') panel.append(element('h2','Buzz now'))
-    if(g.team && g.prompt) panel.append(element('strong',g.team+(g.pass?' · Pass '+g.pass:'')))
     if(g.prompt) panel.append(element('h2',g.prompt))
     if(g.answer) panel.append(element('p',g.answer+'  '+(g.explanation||'')))
     if(g.winner) panel.append(element('b','Tie-break winner · '+g.winner))
     if(g.chooser) {
       panel.append(element('h3',g.board.every(x=>x.used)?'Board complete':g.chooser+' chooses'),board(g))
     }
-    if(role==='host' && g.key) panel.append(element('article','Private answer · '+[g.key.answer,...g.key.alternatives||[]].join(' / ')+'   '+(g.key.explanation||'')))
+    if(role==='host' && g.key){
+      const key=element('article','')
+      key.append(element('small','PRIVATE ANSWER'),element('b',[g.key.answer,...g.key.alternatives||[]].join(' / ')))
+      if(g.key.explanation)key.append(element('p',g.key.explanation))
+      panel.append(key)
+    }
   }
   playMedia(g,old?.game)
   $('media').hidden=!!g.paused
@@ -72,7 +80,14 @@ function controls(s) {
   const g=s.game, actions=$('actions')
   const primary=element('nav',''), tools=element('div','')
   tools.className='row'
-  const add=(label,op,fields)=>primary.append(button(label,()=>game(op,fields)))
+  const add=(label,op,fields)=>{
+    const b=button(label,()=>{
+      if(op==='reveal' && !confirm('Show the answer and explanation on the public projector?'))return
+      game(op,fields)
+    })
+    b.dataset.op=op
+    primary.append(b)
+  }
   const asking=g.stage==='asking'
   const ready=['ready','done'].includes(g.stage)
   const buzzer=g.mode==='buzzer'
@@ -147,7 +162,7 @@ function controls(s) {
   actions.replaceChildren(primary,tools,log)
 }
 document.addEventListener('keydown',e=>{
-  if(role!=='host' || !state?.game || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select')) return
+  if(role!=='host' || location.search==='?reader' || $('settings').open || !state?.game || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select')) return
   const op={c:'correct',w:'wrong',s:'skip',p:state.game.paused?'resume':'pause'}[e.key.toLowerCase()]
-  if(op && (e.key.toLowerCase()==='p' || state.game.stage==='asking')) game(op)
+  if(op && (e.key.toLowerCase()==='p' || !state.game.paused && state.game.stage==='asking')) game(op)
 })

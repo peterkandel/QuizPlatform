@@ -18,6 +18,19 @@ Use **Save event** for a valid package, then select its name and **Open** to res
 
 Open [Host](http://127.0.0.1:8787/host) and [Projector](http://127.0.0.1:8787/screen) in separate windows. Use an extended desktop. Approve matching phone names and check the displayed codes. Each team needs a phone only for buzzer-based play. The setup roster is fixed during live play. Use the host's network link for late pairings.
 
+## Signal · Show operation
+
+1. Start Chrome and use Windows extended display mode. Keep the desktop with the operator controls private. Move only **Projector** to the auditorium display. Move the pointer there to expose **Enable sound** and **Fullscreen**. Enable sound once after each page load. F11 also toggles fullscreen. The small host preview is silent.
+2. Use **Show settings** after launching an event to enter an organizer name and upload an optional PNG, JPEG or WebP logo up to 1 MB. These settings are local to the saved event name and stored separately from exported packages. Sound settings persist across events. Nine independent switches control opening, registered buzz, correct, incorrect, pass, last five seconds, time up, round introduction and winner cues. Master mute also mutes projected question media. Use one audio-enabled projector to avoid echo.
+3. Start on **Welcome**, then choose **Join QR**, **Teams** and **Rules** beside the preview. Return to check-in between questions as needed. **Standings** and **Break** are available at the same times. **Live** restores the current public content. Changing scenes preserves scores, roster and buzz order. Starting a question returns to live automatically. During play use P for emergency pause. After a server restart verify the restored state before choosing Resume.
+4. Read the prompt and private answer from the center column. The next preview is private. Expand entries in the left question list to inspect the round or select a matching reserve. **Setup** opens the package editor separately. Saved edits apply on the next launch. Click a score to adjust it. Select **Teams** for phone approval and unpairing. The public answer appears only after confirming **Reveal answer**. Returning to Live after a break restores a previously revealed answer.
+5. For two-person production, open [Quizmaster](http://127.0.0.1:8787/host?reader) in another private window on the host laptop. The quizmaster can read the present and upcoming prompts, private answers, scores and timer without judging shortcuts. The operator controls play in Host. Both windows are trusted laptop views. Never mirror them to the audience.
+6. A phone shows WAIT while closed, BUZZ when enabled and a checkmark plus position after acceptance. Connection loss disables the button. Reloading in the same browser restores the binding.
+
+Typography uses installed system fonts. All nine original cues are synthesized with Web Audio. Projector text and scores adapt to their available area. For legibility in large rooms keep names short and split exceptionally long prompts. Reduced motion follows the device setting. Test actual sound levels, media playback, network and visibility from the last row before doors open.
+
+## Judging and recovery controls
+
 - **Start round** presents the first question. C judges correct, W judges wrong, S skips or passes, P pauses or resumes. Judge spoken answers using the private answer key. **Reveal answer** is available after a question or set ends. Rapid Fire advances immediately and displays only the last prompt for reveal.
 - Direct and pass use clockwise original turns. Incorrect answers deduct the configured penalty. Skips and timeouts are free. Rapid Fire starts a continuous clock for each team. A skipped question returns once if revisit is enabled.
 - For buzzer questions choose **Open buzzing**. The first buzz starts answer time. Close freezes admissions. Wrong, skip, timeout and invalidate move to the next eligible team. Invalidate discards the current attempt without penalty. Reset clears attempts and the queue for a fresh activation, retaining prior score changes. Use Undo to correct a judgment.
@@ -47,6 +60,6 @@ Use a trusted private network. HTTP traffic is unencrypted. Only loopback can ad
 - event.js handles state transitions and role-specific views. Private request and pairing data are excluded from the projector view.
 - engine.js runs round rules, timeouts, scoring, checkpoints and public projections. live.js renders live controls and scores.
 - format.js validates packages in both browser and server. library.js manages SQLite packages, private media and HTTP range delivery. studio.html and studio.js provide the private editor.
-- index.html, style.css and app.js provide browser interfaces. Tests use Node's built-in runner.
+- index.html, phone.html, app.js, live.js and signal.js implement the host and team interfaces. screen.html, stage.js and sounds.js render the public feed. presentation.js selects scenes, cues and role-specific information. style.css and signal.css provide the offline styles. Tests use Node's built-in runner.
 - vendor/QRCode includes the offline encoder from qrcode-terminal 0.12.0. See vendor/LICENSE and vendor/QRCode/LICENSE-MIT.
 - AGENTS.md defines mandatory approval gates. PROGRESS.md records scope, research and limitations.

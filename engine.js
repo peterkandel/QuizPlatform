@@ -18,7 +18,7 @@ function start(s,quiz) {
   s.requests=[]
   s.game={quiz,p:{scores:s.teams.map(()=>0)},history:[],undo:[]}
   navigate(s,0)
-  s.phase='join'
+  s.game.p.scene='welcome'
 }
 function clearBuzz(s) {
   s.phase='closed'
@@ -33,6 +33,7 @@ function navigate(s,r) {
     turn:0,pass:0,tried:[],consumed:old.consumed || {},serial:randomUUID()}
   const {p,cfg}=context(s)
   p.team=cfg.start-1
+  p.scene='rules'
   clearBuzz(s)
 }
 function clock(p,seconds,now) {
@@ -203,11 +204,16 @@ function command(s,input,now=Date.now()) {
     requireRule(p.paused)
     p.paused=false
     if (p.remaining) p.deadline=now+p.remaining
+    p.remaining=null
     if (p.wasOpen) {s.phase='open';s.round=randomUUID()}
     return
   }
   requireRule(!p.paused || ['adjust','time'].includes(op),'Resume the quiz first')
   record(s,op,now)
+  if(['next','extra','reveal','final','play'].includes(op)) {
+    p.scene='live'
+    if(s.phase==='join') s.phase='closed'
+  }
   const entry=g.history.at(-1)
   switch(op) {
     case 'navigate': navigate(s,input.index); entry.label+=' → '+(input.index+1); break

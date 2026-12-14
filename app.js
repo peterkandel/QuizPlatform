@@ -18,6 +18,7 @@ async function send(action, fields = {}) {
     return true
   } catch (e) {
     $('error').textContent = e.message
+    if($('settings')?.open) $('settingsError').textContent=e.message
     return false
   } finally {
     busy = false
@@ -25,7 +26,7 @@ async function send(action, fields = {}) {
   }
 }
 
-for (const action of ['add','join','capacity']) {
+for (const action of role==='host'?['add','capacity']:['join']) {
   $(action).onsubmit = async event => {
     event.preventDefault()
     const input = $(action).querySelector('input')
@@ -33,14 +34,14 @@ for (const action of ['add','join','capacity']) {
     else if (await send(action,{name:input.value})) input.value = ''
   }
 }
-for (const action of ['reset','open','close','lobby','cancel']) {
+for (const action of role==='host'?['reset','open','close','lobby']:['cancel']) {
   $(action).onclick = () => {
     if (state?.order?.length && action !== 'close' && !confirm('Clear the current buzz order?')) return
     send(action)
   }
 }
-$('network').onchange = e => send('address',{address:e.target.value})
-$('buzz').onclick = () => send('buzz',{round:state?.round})
+if(role==='host') $('network').onchange = e => send('address',{address:e.target.value})
+else $('buzz').onclick = () => send('buzz',{round:state?.round})
 
 function element(tag,text) {
   const node = document.createElement(tag)
@@ -99,7 +100,9 @@ function phone(s) {
   $('cancel').hidden = !s.pending
   $('buzz').hidden = !s.name
   $('buzz').disabled = busy || !open || !!s.position
-  $('status').textContent = s.position ? 'Position '+s.position :
+  $('buzz').textContent=s.position?'✓':busy?'Sending…':open?'BUZZ':'WAIT'
+  $('buzz').classList?.toggle('registered',!!s.position)
+  $('status').textContent = s.position ? 'Buzz registered · Position '+s.position :
     s.pending ? 'Show the host this code · '+s.code : s.name ? open ? 'Buzz now' : 'Waiting for the host' :
     open ? 'Joining resumes when buzzing closes.' : 'Use one phone per team. Enter the same name to replace a phone.'
 }
@@ -111,29 +114,27 @@ function render(s) {
   const lobby = s.phase === 'join'
   $('live').hidden=!s.game
   for(const id of ['lobby','open','close','reset','add','capacity']) $(id).hidden=!!s.game
-  $('title').textContent = lobby ? role === 'host' ? 'Team check-in' : 'Join the quiz' :
+  $('title').textContent = lobby ? 'Team check-in' :
     s.phase === 'open' ? 'Buzz now' : 'Buzzing closed'
   if(s.game) {
     $('title').textContent=s.game.name+' · '+s.game.round
     live(s,old)
   } else $('media').replaceChildren()
-  if (role === 'host') {
-    host(s,old)
-    if(s.game) for(const b of $('roster').querySelectorAll('button')) b.hidden=b.textContent!=='Unpair'
-    return
-  }
-  $('instructions').hidden = !lobby
-  if (s.url !== old?.url) $('qr').src = '/qr?'+encodeURIComponent(s.url)
-  $('url').textContent = s.url
-  $('teams').textContent = s.game?'':s.teams.join('  ·  ')
-  $('order').replaceChildren(...s.order.map(name=>element('li',name)))
+  host(s,old)
+  if(typeof operatorView==='function')operatorView(s,old)
+  if(s.game) for(const b of $('roster').querySelectorAll('button')) b.hidden=b.textContent!=='Unpair'
 }
 function disconnected() {
   state = null
   $('connection').textContent = 'Reconnecting…'
-  $('buzz').disabled = true
-  $('host').inert = true
-  $('live').inert = true
+  if(role==='phone'){
+    $('buzz').disabled = true
+    $('buzz').textContent='OFFLINE'
+    $('status').textContent='Connection lost · Reconnecting…'
+  }else{
+    $('host').inert = true
+    $('live').inert = true
+  }
 }
 function connect() {
   stream?.close()
@@ -143,9 +144,11 @@ function connect() {
   stream.onerror = disconnected
   stream.onmessage = event => {
     last = Date.now()
-    $('connection').textContent = role+' • Live'
-    $('host').inert = false
-    $('live').inert = false
+    $('connection').textContent = role==='phone'?'● Connected':location.search==='?reader'?'● Quizmaster':'● Host live'
+    if(role==='host'){
+      $('host').inert = false
+      $('live').inert = false
+    }
     const update=JSON.parse(event.data)
     if (update.serverTime) {
       if (typeof syncClock==='function') syncClock(update)
@@ -156,5 +159,7 @@ function connect() {
 }
 setInterval(()=>{ if (Date.now()-last > 12000) connect() },2000)
 window.addEventListener('online',connect)
+window.addEventListener('pagehide',()=>stream?.close())
+window.addEventListener('pageshow',event=>{if(event.persisted)connect()})
 document.addEventListener('visibilitychange',()=>{ if (!document.hidden && Date.now()-last > 5000) connect() })
 connect()

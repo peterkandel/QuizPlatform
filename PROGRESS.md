@@ -19,7 +19,9 @@ Local main and GitHub main verified at 03c3b4737b26b05bd931710215cf3bde5b736c24 
 
 No application code imported from these projects. Reused the existing prototype's approach and bundled the local QR implementation with notices. This removes runtime dependency on npm's private installation layout.
 
-## Stage 2 · Implementation approved by owner
+## Stage 2 · Complete and synchronized
+
+Local and GitHub main verified at 3df8ce288ebf17c591eafe1058c3c9664d2904f2 before Stage 3.
 
 Implemented the private setup wizard, SQLite event library, strict portable version 1 JSON, import preview, question editor, reserve replacements, media preparation and two samples. Added direct, pass, rapid, buzzer, media, category and sudden death modes with host judgment, persistent scores, time control, score corrections, undo and rankings. The existing mobile connection model is retained. Only explicit reveal sends answers to the projector. A separate lightning round would duplicate a short Rapid Fire set, so the sample demonstrates configurable timing instead.
 
@@ -27,6 +29,14 @@ Server time drives progression. Restart pauses the active quiz. Each event has o
 
 Verification includes deterministic tests for all seven rounds, simultaneous phones, package validation, a real timer expiry, stale commands, media ranges, answer boundaries, SQLite recovery and corrections. Chrome rehearsal verified the sample preview, embedded image check, launch, keyboard scoring and unrevealed projector. Physical audio/video hardware, network-specific browser permissions, external servers and auditorium timing need venue rehearsal. Plain HTTP requires a trusted event network. Direct HTTPS preparation depends on CORS and source permission. SQLite retains imported media, including older copies. See README.md and IMPORT_GUIDE.md.
 
+## Stage 3 · Signal · Implementation approved by owner
+
+Owner selected concept A. The navy, white and amber system uses a horizontal scoreboard, numeric countdown and a double-stripe mark. Separate projector and phone documents omit private controls. The host includes a private round list, upcoming question, editable scores, operator controls, an independent reading view and a silent preview derived from the public projection. Server-side scene restrictions prevent hiding active timed play without pausing. Branding persists locally by event name. Sound preferences apply across events. The nine original cues use Web Audio and require a projector gesture after loading.
+
+Chrome checks covered 1920×1080, 1366×768 and 1280×720 rendering, 360×800 and 390×844 phone viewports, long names and prompts, three, five and twelve teams, two-window scene updates, fullscreen QR, sound activation, pairing, first-place confirmation and recovery. Fixed split scores, undersized prompts, stale connections on navigation and preview connection overhead. Node tests include privacy, scoring, timers, recovery, branding, scene eligibility, audio routing and mute behavior. The pre-upgrade rehearsal snapshot is in ignored data/stage2-review.sqlite.
+
+Limitations include desktop Chrome viewport simulation rather than physical Android or iOS verification, browser playback permissions and venue-dependent sound and contrast. Extremely large rosters or dense text reduce type size. Both private roles run on the host laptop. Branding stays on the laptop and is separate from exported v1 event packages.
+
 ## Remaining work
 
-Follow the separate commit and push gates in AGENTS.md. Stage 3 professional UI/UX and presentation and Stage 4 testing, optimization and distribution have not started.
+Follow the separate commit and push gates in AGENTS.md. Stage 4 testing, optimization and distribution has not started.
