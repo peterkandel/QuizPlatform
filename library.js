@@ -4,17 +4,22 @@ const {createHash}=require('node:crypto')
 
 // JSON.parse handles syntax. Walk the token stream as well to reject repeated keys.
 function parse(text) {
+  text=text.replace(/^\uFEFF/,'')
   const value=JSON.parse(text)
   const stack=[]
-  for (const token of text.matchAll(/"(?:\\.|[^"\\])*"\s*:?|[{}]/g)) {
-    const part=token[0]
-    if (part==='{') stack.push(new Set())
-    if (part==='}') stack.pop()
-    if (part.endsWith(':')) {
-      const key=JSON.parse(part.slice(0,-1))
-      if (stack.at(-1).has(key)) throw new Invalid('Duplicate key '+key+' at character '+(token.index+1))
-      stack.at(-1).add(key)
-    }
+  // Skip whole string values without a large regexp backtracking stack on videos.
+  for(let i=0;i<text.length;i++){
+    if(text[i]==='{')stack.push(new Set())
+    if(text[i]==='}')stack.pop()
+    if(text[i]!=='"')continue
+    const start=i
+    while(++i<text.length && text[i]!=='"')if(text[i]==='\\')i++
+    let j=i+1
+    while(j<text.length && /\s/.test(text[j]))j++
+    if(text[j]!==':')continue
+    const key=JSON.parse(text.slice(start,i+1))
+    if (stack.at(-1).has(key)) throw new Invalid('Duplicate key '+key+' at character '+(start+1))
+    stack.at(-1).add(key)
   }
   return value
 }
@@ -32,6 +37,7 @@ function decode(media) {
     'video/mp4':bytes.toString('ascii',4,8)==='ftyp',
     'video/webm':starts('\x1a\x45\xdf\xa3')
   }
+  requireRule(bytes.length<=47000000,'Media file exceeds 47 MB')
   requireRule(matches[media.mime] && bytes.length>12,'Invalid or mismatched '+media.mime+' file')
   return bytes
 }
@@ -67,23 +73,35 @@ function library(db) {
     return quiz
   }
   function serve(media,req,res) {
-    const data=db.prepare('SELECT bytes FROM media WHERE id=?').get(media.id).bytes
+    const row=db.prepare('SELECT length(bytes) AS size FROM media WHERE id=?').get(media.id)
+    if(!row){res.writeHead(404);return res.end('Media missing from event database')}
+    const size=row.size
     const range=req.headers.range
-    let first=0,last=data.length-1
+    let first=0,last=size-1
     if (range) {
-      const m=/^bytes=(\d+)-(\d*)$/.exec(range)
+      const m=/^bytes=(\d*)-(\d*)$/.exec(range)
       if (m) {
-        first=Number(m[1])
-        if (m[2]) last=Math.min(last,Number(m[2]))
+        first=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]))
+        if (m[1] && m[2]) last=Math.min(last,Number(m[2]))
       }
       if (!m || first>last) {
-        res.writeHead(416,{'Content-Range':'bytes */'+data.length})
+        res.writeHead(416,{'Content-Range':'bytes */'+size})
         return res.end()
       }
-      res.setHeader('Content-Range','bytes '+first+'-'+last+'/'+data.length)
+      res.setHeader('Content-Range','bytes '+first+'-'+last+'/'+size)
     }
     res.writeHead(range?206:200,{'Content-Type':media.mime,'Accept-Ranges':'bytes','Content-Length':last-first+1})
-    res.end(data.subarray(first,last+1))
+    const block=db.prepare('SELECT substr(bytes,?,?) AS data FROM media WHERE id=?')
+    function pump(){
+      while(first<=last && !res.destroyed){
+        const length=Math.min(512*1024,last-first+1)
+        const chunk=block.get(first+1,length,media.id).data
+        first+=length
+        if(!res.write(chunk))return res.once('drain',pump)
+      }
+      res.end()
+    }
+    pump()
   }
   function logo(media){
     requireRule(['image/png','image/jpeg','image/webp'].includes(media?.mime) && typeof media.src==='string' && media.src.startsWith('data:'+media.mime+';base64,'),'Choose a PNG, JPEG or WebP image')

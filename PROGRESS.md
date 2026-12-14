@@ -37,6 +37,10 @@ Chrome checks covered 1920×1080, 1366×768 and 1280×720 rendering, 360×800 an
 
 Limitations include desktop Chrome viewport simulation rather than physical Android or iOS verification, browser playback permissions and venue-dependent sound and contrast. Extremely large rosters or dense text reduce type size. Both private roles run on the host laptop. Branding stays on the laptop and is separate from exported v1 event packages.
 
-## Remaining work
+## Stage 4 · implementation review pending
 
-Follow the separate commit and push gates in AGENTS.md. Stage 4 testing, optimization and distribution has not started.
+Stage 3 synchronized on main at 6c0d930. Added portable launcher, verified database backups, checkpoint migration, stale input and validation fixes, bounded media delivery, nine-round offline demo and operator documentation. See CHANGELOG.md.
+
+Automated coverage includes complete 3, 5 and 10 team simulations, concurrent local phones, process failure, restored backups and 2,160 questions over 12 simulated hours. Run node --test and follow README for the Windows archive check. Physical rehearsal remains open in TESTING_CHECKLIST.md. The portable folder is writable and unsigned. It requires local Chrome, a trusted network and a free TCP port 8787. A checkpoint runs every two seconds during timed play. Keep independent records for power loss.
+
+Await owner review. Follow the separate commit and push approvals in AGENTS.md and ask about tagging and release only after verifying the final push.

@@ -6,14 +6,16 @@ function requireRule(test,message='Unavailable in the current quiz state') {
 }
 function context(s) {
   const {quiz,p}=s.game
-  const r=quiz.rounds[p.r]
+  const base=quiz.rounds[p.r]
+  const extra=p.extras?.[p.r]
+  const r=extra ? {...base,questions:base.questions.concat(extra)} : base
   const q=r.questions[p.replacement ?? p.i]
   const cfg={...defaults,...r.settings,...q?.settings}
   const mode=r.type==='media' ? cfg.mode : r.type==='tie' ? 'buzzer' : r.type
   return {p,r,q,cfg,mode,n:s.teams.length}
 }
 function start(s,quiz) {
-  s.teams=quiz.teams.map(name=>s.teams.find(t=>t.name===name) || {name,id:randomUUID(),device:null})
+  s.teams=quiz.teams.map(name=>name.normalize()).map(name=>s.teams.find(t=>t.name===name) || {name,id:randomUUID(),device:null})
   s.limit=s.teams.length
   s.requests=[]
   s.game={quiz,p:{scores:s.teams.map(()=>0)},history:[],undo:[]}
@@ -29,7 +31,7 @@ function navigate(s,r) {
   const {game}=s
   requireRule(Number.isInteger(r) && game.quiz.rounds[r])
   const old=game.p
-  game.p={scores:old.scores,r,stage:'ready',used:old.boards?.[r] || [],boards:old.boards || {},
+  game.p={scores:old.scores,r,stage:'ready',extras:old.extras,used:old.boards?.[r] || [],boards:old.boards || {},
     turn:0,pass:0,tried:[],consumed:old.consumed || {},serial:randomUUID()}
   const {p,cfg}=context(s)
   p.team=cfg.start-1
@@ -170,15 +172,20 @@ function pause(s,now) {
   p.paused=true
   p.playing=false
   p.remaining=p.deadline ? Math.max(1,p.deadline-now) : null
+  p.previousPhase=s.phase
   p.deadline=null
   p.wasOpen=s.phase==='open'
   s.phase='closed'
+}
+function log(game,entry) {
+  game.history.push(entry)
+  if(game.history.length>100)game.history.splice(0,game.history.length-100)
 }
 function record(s,label,now) {
   const {p,history,undo}=s.game
   undo.push(structuredClone({p,phase:s.phase,order:s.order,at:now}))
   if (undo.length>50) undo.shift()
-  history.push({label,at:now,round:p.r+1,question:p.i===undefined?null:p.i+1,team:s.teams[p.team]?.name})
+  log(s.game,{label,at:now,round:p.r+1,question:p.i===undefined?null:p.i+1,team:s.teams[p.team]?.name})
 }
 function command(s,input,now=Date.now()) {
   const {op}=input
@@ -193,7 +200,8 @@ function command(s,input,now=Date.now()) {
     s.round=randomUUID()
     if (g.p.deadline) g.p.deadline=now+Math.max(1000,g.p.deadline-back.at)
     g.p.serial=randomUUID()
-    g.history.push({label:'undo',at:now})
+    if(p.paused && !g.p.paused)pause(s,now)
+    log(g,{label:'undo',at:now})
     return
   }
   if (op==='pause') {
@@ -206,6 +214,7 @@ function command(s,input,now=Date.now()) {
     if (p.remaining) p.deadline=now+p.remaining
     p.remaining=null
     if (p.wasOpen) {s.phase='open';s.round=randomUUID()}
+    else if(p.previousPhase==='join')s.phase='join'
     return
   }
   requireRule(!p.paused || ['adjust','time'].includes(op),'Resume the quiz first')
@@ -221,8 +230,10 @@ function command(s,input,now=Date.now()) {
     case 'extra': {
       requireRule(r.type==='tie' && !p.winner && p.stage==='complete' && p.tied)
       for(const text of [input.prompt,input.answer]) requireRule(typeof text==='string' && text.trim() && text.length<=2000,'Enter a prompt and answer')
-      r.questions.push({prompt:input.prompt,answer:input.answer})
-      loadQuestion(s,r.questions.length-1,now)
+      p.extras??={}
+      const list=p.extras[p.r]??=[]
+      list.push({prompt:input.prompt,answer:input.answer})
+      loadQuestion(s,r.questions.length,now)
       break
     }
     case 'correct': case 'wrong': case 'skip': case 'invalidate': case 'timeout':

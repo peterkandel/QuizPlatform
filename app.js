@@ -109,6 +109,7 @@ function phone(s) {
 function render(s) {
   const old = state
   state = s
+  if(s.storageError)$('error').textContent='Saving failed. The event is paused. Check disk space and folder permissions before resuming.'
   $(role).hidden = false
   if (role === 'phone') return phone(s)
   const lobby = s.phase === 'join'

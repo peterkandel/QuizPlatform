@@ -4,6 +4,8 @@ One UTF-8 JSON file describes a reusable event. The file contains private answer
 
 Start with [minimal.json](examples/minimal.json) or [all-rounds.json](examples/all-rounds.json). The latter includes all seven formats, matching Rapid Fire sets, a reserve and an embedded flag image.
 
+[Full demo](examples/demonstration.json) includes all seven formats across nine rounds with embedded image, WAV and MP4. Import UTF-8 JSON with or without a leading BOM. Sudden death requires positive points at both round and question level. Export prepared packages separately from live SQLite backups. A JSON package does not include live scores or device bindings.
+
 ## Syntax and limits
 
 Use double quotes, JSON booleans and integer-valued numbers. No comments, trailing commas, duplicate keys, unknown fields, explicit nulls, numeric strings or Markdown fences. Escape quotation marks and newlines inside strings as `\"` and `\n`. Omit optional fields to inherit defaults. Text must be nonblank. Lengths count UTF-16 code units. The server accepts at most 64,000,000 code units including base64 and whitespace. For reliable portability keep packages below 60 MB. An individual local file may be at most 47,000,000 bytes. Prefer short compressed clips.

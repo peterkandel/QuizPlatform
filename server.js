@@ -5,7 +5,8 @@ const path = require('node:path')
 const {randomUUID, createHash} = require('node:crypto')
 const {DatabaseSync} = require('node:sqlite')
 const QR = require('./vendor/QRCode')
-const {initial, change, view, Invalid} = require('./event')
+const {change, view, Invalid} = require('./event')
+const {sessions,copySession}=require('./session')
 const engine = require('./engine')
 const {cue}=require('./presentation')
 const {library,parse}=require('./library')
@@ -30,24 +31,16 @@ function createServer(file) {
   const db = new DatabaseSync(file)
   const books=library(db)
   db.exec('CREATE TABLE IF NOT EXISTS branding(name TEXT PRIMARY KEY, body TEXT NOT NULL)')
-  db.exec('CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL)')
-  const save = db.prepare('INSERT OR REPLACE INTO event VALUES (1,?)')
-  const row = db.prepare('SELECT snapshot FROM event WHERE id=1').get()
-  let state = row ? JSON.parse(row.snapshot) : initial()
-  if (state.game && !state.game.p.paused) {
-    engine.pause(state,Date.now())
-    save.run(JSON.stringify(state))
-  } else if (state.phase === 'open') {
-    state.phase = 'closed'
-    save.run(JSON.stringify(state))
-  }
+  const store=sessions(db)
+  let state=store.state
+  let stopping=false
 
   const clients = new Set()
   let addresses = networks()
   const selected = () => addresses.includes(state.address) ? state.address : addresses[0]
   const joinURL = () => 'http://' + selected() + ':' + server.address().port + '/'
   function broadcast(hostOnly = false) {
-    if (!server.listening) return
+    if (!server.listening || stopping) return
     const online = new Set([...clients].map(c => c.device).filter(Boolean))
     for (const {res,role,device} of clients) {
       if (hostOnly && role !== 'host') continue
@@ -61,27 +54,37 @@ function createServer(file) {
     }
   }
   const timer = setInterval(() => {
+    if(!server.listening)return
     addresses = networks()
     broadcast()
   },5000).unref()
 
   function commit(next) {
-    save.run(JSON.stringify(next))
+    store.save(next)
     state=next
     broadcast()
   }
   function expire() {
     if (!state.game?.p.deadline || state.game.p.deadline>Date.now()) return
-    const next=structuredClone(state)
+    const next=copySession(state)
     engine.command(next,{op:'timeout'})
     cue(state,next,{action:'game',op:'timeout'})
     next.revision=randomUUID()
     commit(next)
   }
   const tick=setInterval(()=>{
-    try {expire()} catch(e) {console.error('Timer update failed',e)}
+    if(!server.listening || stopping)return
+    try {
+      expire()
+      if(state.game?.p.deadline && Date.now()-state.savedAt>=2000) store.save(state)
+    } catch(e) {
+      console.error('Timer update failed',e.message)
+      engine.pause(state,Date.now())
+      state.storageError=true
+      broadcast()
+    }
   },100).unref()
-  const files = new Map(['/','/screen','/host','/app.js','/live.js','/signal.js','/stage.js','/sounds.js','/style.css','/signal.css','/studio','/studio.js','/format.js','/examples/all-rounds.json','/examples/minimal.json'].map(route => {
+  const files = new Map(['/','/screen','/host','/app.js','/live.js','/signal.js','/stage.js','/sounds.js','/style.css','/signal.css','/studio','/studio.js','/format.js','/examples/all-rounds.json','/examples/minimal.json','/examples/demonstration.json'].map(route => {
     const asset = route.includes('.')
     const page={'/host':'index.html','/':'phone.html','/studio':'studio.html','/screen':'screen.html'}
     const content=fs.readFileSync(path.join(__dirname,asset ? route : page[route]))
@@ -90,6 +93,7 @@ function createServer(file) {
   }))
   const server = http.createServer(async (req,res) => {
     const route = req.url.split('?')[0]
+    if(stopping || !server.listening){res.writeHead(503);return res.end()}
     const local = req.socket.remoteAddress === '127.0.0.1' && req.headers.host === '127.0.0.1:'+server.address().port
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
@@ -103,6 +107,7 @@ function createServer(file) {
     if (route==='/studio') res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https:; img-src 'self' data:; media-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
     const token = req.headers.cookie?.match(/(?:^|; *)quizDevice=([a-f0-9-]{36})(?:;|$)/)?.[1]
     const device = token && createHash('sha256').update(token).digest('hex')
+    try {
     if (req.method === 'GET') {
       if(route==='/rundown') {
         if(!state.game) return reply(404)
@@ -144,7 +149,6 @@ function createServer(file) {
     }
     if (req.method !== 'POST' || !['/admin','/play','/library','/validate'].includes(route)) return reply(404)
     if (req.headers.origin !== 'http://'+req.headers.host || req.headers['content-type'] !== 'application/json') return reply(403)
-    try {
       let body = ''
       const packageRoute=['/library','/validate'].includes(route)
       req.setEncoding('utf8')
@@ -163,7 +167,8 @@ function createServer(file) {
       if (playerAction !== (route === '/play') || (playerAction && !device)) return reply(403)
       // Serialize validation, durable write and publication in one event-loop turn.
       expire()
-      const next = structuredClone(state)
+      const next = copySession(state)
+      delete next.storageError
       if(input.action==='logo'){
         next.show??={}
         next.show.logo=input.media===null?null:books.logo(input.media)
@@ -175,7 +180,7 @@ function createServer(file) {
         if (['game','exit','scene'].includes(input.action)) engine.requireRule(state.game && input.revision===state.revision,'State changed. Check the current question.')
         change(next,input,device,addresses)
       }
-      if (['game','launch','exit','scene'].includes(input.action)) next.revision=randomUUID()
+      if (['game','launch','exit','scene'].includes(input.action) || (input.action==='buzz' && state.game?.p.stage==='listening')) next.revision=randomUUID()
       if(input.action==='launch' || input.action==='exit'){
         const brand=db.prepare('SELECT body FROM branding WHERE name=?').get(next.game?.quiz.name||'')
         next.show={sound:state.show?.sound,...JSON.parse(brand?.body||'{}')}
@@ -189,19 +194,34 @@ function createServer(file) {
       reply(200)
     } catch (e) {
       if (e instanceof Invalid) return reply(409,e.message)
-      if (e instanceof SyntaxError) return reply(400,e.message)
+      if (e instanceof SyntaxError) return reply(400,local?e.message:'Invalid request')
+      if(res.headersSent)return res.destroy()
       console.error(e)
       reply(500,'Server error. Check the laptop console.')
     }
   })
+  server.once('listening',store.recover)
+  server.backup=destination=>{
+    engine.requireRule(!state.game?.p.deadline && state.phase!=='open','Pause the question or close buzzing before backing up.')
+    db.prepare('VACUUM INTO ?').run(destination)
+  }
+  server.shutdown=()=>{
+    if(stopping)return
+    stopping=true
+    try{
+      if(state.game && !state.game.p.paused)engine.pause(state,Date.now())
+      else if(state.phase==='open')state.phase='closed'
+      store.save(state)
+    }finally{
+      server.close()
+      server.closeAllConnections()
+    }
+  }
   server.on('close',() => { clearInterval(timer); clearInterval(tick); db.close() })
   return server
 }
 
 if (require.main === module) {
-  const folder = path.join(__dirname,'data')
-  fs.mkdirSync(folder,{recursive:true})
-  createServer(path.join(folder,'event.sqlite')).listen(8787,'0.0.0.0',() =>
-    console.log('Host http://127.0.0.1:8787/host   Projector http://127.0.0.1:8787/screen'))
+  require('./startup').run(createServer,process.argv.includes('--portable'))
 }
 module.exports = {createServer}

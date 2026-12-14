@@ -137,6 +137,7 @@ function view(s, role, device, online) {
     presentation.present(s,result,role==='host')
   }
   if (role === 'host') {
+    if(s.storageError)result.storageError=true
     result.limit = s.limit
     result.requests = s.requests.map(({id,name,device}) => ({id,name,online:online.has(device)}))
     result.roster = teams.map(({id,name,device}) => ({id,name,status:!device ? 'Unpaired' : online.has(device) ? 'Online' : 'Offline'}))

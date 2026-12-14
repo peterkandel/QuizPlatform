@@ -2,7 +2,17 @@
 
 QuizPlatform runs an auditorium quiz from a Windows laptop over IPv4. No cloud service, build, npm install or internet connection is required once Node.js 24, these files and the prepared media are present.
 
-## Run
+## Portable Windows edition
+
+Extract the complete QuizPlatform-Windows-x64.zip to a writable local folder on Windows x64 with .NET Framework 4.8 and Chrome installed. Double-click QuizPlatform.exe. The portable edition includes Node. Keep the controller open. Open Projector from the controller and use an extended display. Data beside the launcher contains private sessions. Stop before moving the folder. Use a separate extracted folder for rehearsals.
+
+Read [Host manual](HOST_MANUAL.md), [Venue setup](VENUE_SETUP.md), [Rehearsal](TESTING_CHECKLIST.md), [Recovery](TROUBLESHOOTING.md) and [Licenses](THIRD_PARTY_NOTICES.md). For image, audio and video practice select **Full demo** in Setup.
+
+## Run from source
+
+Development uses a separate data directory. With both servers stopped, a copy of a verified SQLite backup can be placed in a fresh portable Data folder as event.sqlite. Keep the original safe.
+
+To rebuild from source on Windows use the official Node 24.16.0 x64 runtime, .NET Framework x64 compiler and Windows tar. Stop the portable app before running `node distribution/build.js`. It verifies the pinned runtime and license and writes the extracted app, ZIP and SHA-256 file under dist. Use `node distribution/verify.js` with port 8787 free. The ZIP excludes working databases.
 
 In PowerShell from the project folder run `node --test`, then `node server.js`. Leave that terminal running. Stop with Ctrl+C. The npm equivalents are `npm.cmd test` and `npm.cmd start`.
 
@@ -55,6 +65,8 @@ Restart with the same command. SQLite restores the saved quiz, scores, roster, r
 Use a trusted private network. HTTP traffic is unencrypted. Only loopback can administer. Keep team names public-safe. Timing follows server receipt of complete requests, so network latency can affect placement. A phone may continue to appear online briefly after loss of signal. Keep browsers foregrounded.
 
 ## Code
+
+startup.js manages startup, local backups and shutdown. session.js stores the active definition separately from live checkpoints. distribution/Launcher.cs controls the portable server over private process pipes.
 
 - server.js handles HTTP, role boundaries, SQLite, network discovery and Server-Sent Events with periodic snapshots.
 - event.js handles state transitions and role-specific views. Private request and pairing data are excluded from the projector view.

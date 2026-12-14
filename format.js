@@ -86,7 +86,7 @@ const Format = (() => {
         if (q.difficulty!==undefined) int(q.difficulty,a+'.difficulty',1,5)
         if (q.reserve!==undefined && typeof q.reserve!=='boolean') bad(a+'.reserve','expected boolean')
         if (q.team!==undefined || rapid) int(q.team,a+'.team',1,teams.length)
-        if (rapid && !q.reserve && Number.isInteger(q.team)) counts[q.team-1]++
+        if (rapid && !q.reserve && Number.isInteger(q.team) && q.team>=1 && q.team<=teams.length) counts[q.team-1]++
         if (board) {
           str(q.category,a+'.category',60)
           int(q.value,a+'.value',1)

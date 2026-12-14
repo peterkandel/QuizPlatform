@@ -24,7 +24,7 @@ test('roster limits, validation, stable identity and removal', () => {
   assert.deepEqual(view(s,'screen').teams,['B','C'])
 })
 
-test('five live phones, protected host, reconnect, recovery and replacement', {timeout:15000}, async t => {
+for(const count of [3,5,10])test(count+' live phones, protected host, reconnect, recovery and replacement', {timeout:30000}, async t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(),'quiz-'))
   let server, url
   const streams = []
@@ -84,12 +84,13 @@ test('five live phones, protected host, reconnect, recovery and replacement', {t
   assert.match(await (await fetch(url+'/qr')).text(),/<svg.*<path/)
   const host = await events('host')
   const screen = await events('screen')
-  const phones = await Promise.all(Array.from({length:5},phone))
+  await admin('limit',{limit:count})
+  const phones = await Promise.all(Array.from({length:count},phone))
   const readers = await Promise.all(phones.map(cookie=>events('phone',cookie)))
   await post(phones[0],'open',{},403)
   await Promise.all(phones.map((cookie,i)=>post(cookie,'join',{name:'Team '+i})))
   await post(phones[0],'join',{name:'Duplicate'},409)
-  const pending = await host(s=>s.requests.length===5)
+  const pending = await host(s=>s.requests.length===count)
   const first = await readers[0](s=>s.pending)
   assert.equal(first.code,pending.requests.find(r=>r.name==='Team 0').id.slice(0,6))
   assert.ok(pending.requests.every(r=>r.online))
@@ -100,29 +101,32 @@ test('five live phones, protected host, reconnect, recovery and replacement', {t
   const live = await Promise.all(readers.map(read=>read(s=>s.phase==='open')))
   const round = live[0].round
   assert.ok(round && live.every(s=>s.round===round))
-  await post(phones[3],'buzz',{round})
-  await Promise.all(phones.map((cookie,i)=>post(cookie,'buzz',{round},i===3 ? 409 : 200)))
-  const result = await screen(s=>s.order.length===5)
-  assert.equal(result.order[0],'Team 3')
-  assert.equal(new Set(result.order).size,5)
+  const winner=count-1
+  await post(phones[winner],'buzz',{round})
+  await Promise.all(phones.map((cookie,i)=>post(cookie,'buzz',{round},i===winner ? 409 : 200)))
+  const result = await screen(s=>s.order.length===count)
+  assert.equal(result.order[0],'Team '+winner)
+  assert.equal(new Set(result.order).size,count)
+  const accepted=await Promise.all(readers.map(read=>read(x=>!!x.position)))
+  accepted.forEach((state,i)=>assert.equal(result.order[state.position-1],'Team '+i))
   await stop()
   await start()
   const snapshot = await (await events('host'))()
   assert.equal(snapshot.phase,'closed')
   assert.deepEqual(snapshot.order,result.order)
   assert.ok(snapshot.roster.every(t=>t.status==='Offline'))
-  const restored = await (await events('phone',phones[3]))()
+  const restored = await (await events('phone',phones[winner]))()
   assert.equal(restored.position,1)
   const other = await phone()
-  await post(other,'join',{name:'team 3'})
+  await post(other,'join',{name:'team '+winner})
   const request = (await (await events('host'))()).requests[0]
-  const target = snapshot.roster.find(t=>t.name==='Team 3').id
+  const target = snapshot.roster.find(t=>t.name==='Team '+winner).id
   await admin('approve',{id:request.id,target:null},409)
   await admin('approve',{id:request.id,target})
   assert.equal((await (await events('phone',other))()).position,1)
   await admin('open')
   const fresh = (await (await events('phone',other))()).round
-  await post(phones[3],'buzz',{round:fresh},409)
+  await post(phones[winner],'buzz',{round:fresh},409)
   await post(other,'buzz',{round},409)
   await post(other,'buzz',{round:fresh})
   await admin('close')

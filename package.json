@@ -2,5 +2,5 @@
   "name": "quiz-platform",
   "private": true,
   "engines": {"node": ">=24"},
-  "scripts": {"start":"node server.js", "test":"node --test"}
+  "scripts": {"start":"node server.js", "test":"node --test", "build:windows":"node distribution/build.js"}
 }

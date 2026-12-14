@@ -18,4 +18,6 @@ Only after explicit commit approval commit reviewed changes, show hash and desti
 
 Never automatically commit, push, rewrite history, force-push or advance to another stage. Wait for explicit instructions.
 
+After verifying the approved final push, ask whether the owner wants a version tag and GitHub release. Never tag, create a release or publish without explicit permission. Keep portable builds and private databases out of commits.
+
 The owner runs Git commit and push commands in their own terminal. At the appropriate approval gates supply the commands separately, verify the local commit and remote synchronization, and leave all other engineering work to the assistant.

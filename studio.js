@@ -81,6 +81,7 @@ function modal(...nodes) {
 by('dismiss').onclick=()=>by('dialog').close()
 by('dialog').onclose=()=>by('preview').replaceChildren()
 async function previewImport(text) {
+  text=text.replace(/^\uFEFF/,'')
   await request('/validate',text)
   const value=JSON.parse(text)
   modal(el('h2','Import preview'),summary(value),btn('Use this package',()=>{
@@ -91,6 +92,7 @@ async function library() {
   saved=await request('/library')
   const list=select([['','Saved events…'],...saved.map(n=>[n,n])],'',()=>{})
   by('library').replaceChildren(btn('New',()=>{if(discard())adopt(fresh())}),list,btn('Open',()=>list.value && load(list.value)),
+    btn('Full demo',async()=>previewImport(JSON.stringify(await request('/examples/demonstration.json')))),
     btn('Try all seven rounds',async()=>previewImport(JSON.stringify(await request('/examples/all-rounds.json')))),
     el('label','Import JSON ',file('.json',async f=>previewImport(await f.text()))))
 }
