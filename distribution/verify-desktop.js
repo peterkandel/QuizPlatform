@@ -1,0 +1,10 @@
+const exercise=require('./exercise')
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
+const [app,node]=process.argv.slice(2)
+const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'Quiz नेपाल café '))
+const env={HOME:home,XDG_DATA_HOME:path.join(home,'Local data')}
+const storage=require('../startup').desktopData(process.platform,home,env.XDG_DATA_HOME)
+for(const file of ['Node-LICENSE.txt','vendor/LICENSE','vendor/QRCode/LICENSE-MIT','THIRD_PARTY_NOTICES.md'])
+  assert.ok(fs.statSync(path.join(app,file)).size)
+exercise(app,'--desktop',()=>assert.ok(fs.existsSync(path.join(storage,'event.sqlite'))),env,node)
+  .then(()=>console.log('Verified packaged runtime and profile data at',storage))

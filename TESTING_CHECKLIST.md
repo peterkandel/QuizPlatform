@@ -1,5 +1,17 @@
 # Venue rehearsal log
 
+## Distribution acceptance
+
+Record the release tag, exact SHA, OS, CPU, browser, signing status and installer. Track build, install, launch and hardware results independently.
+
+- [ ] On a clean Windows account, test EXE install, repair, uninstall, then MSI install, repair and removal. Confirm both conflict guards. Test the portable ZIP from a writable Unicode path.
+- [ ] On both Apple Silicon and Intel, check DMG mounting, Gatekeeper behavior, Applications drag installation, native launch, local network access, Quit and profile retention.
+- [ ] On Ubuntu and Debian, test software-manager .deb installation and removal, and executable AppImage launching with FUSE. Verify menu icon and shutdown.
+- [ ] On every available OS, start with no developer tools, disconnect WAN, and transfer a Nepali quiz with folder media. Export, import on another OS and compare team order, settings, answers and clips.
+- [ ] Restart with real saved data, verify backups and compare after an upgrade. Check for stale listeners after stopping. Do not overwrite a production profile.
+
+## Live event
+
 Record date, operator, laptop, Chrome version, phone models, router, display, ZIP checksum and any defects. Tick only after observing the result on site.
 
 - [ ] Extract on the target Windows laptop. Start twice and confirm the second launch cannot replace the active server.

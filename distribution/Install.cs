@@ -74,6 +74,7 @@ public class Installation {
     void CheckExisting() {
         CheckFolder(root);
         CheckFolder(program);
+        if(File.Exists(Path.Combine(program,"managed.version"))) throw new IOException("Use Windows Installer to maintain this MSI installation. Remove the MSI before using EXE setup.");
         if (!Directory.Exists(program)) return;
         if (!Exists || Directory.Exists(Path.Combine(program,"Data")))
             throw new IOException("An unrecognized installation or Data folder is present. Preserve it before continuing.");

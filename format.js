@@ -18,7 +18,15 @@ const Format = (() => {
   }
   const choices = {mode:['direct','pass','buzzer'],reopen:['manual','auto','never']}
   const mime = ['image/png','image/jpeg','image/webp','audio/mpeg','audio/wav','audio/ogg','video/mp4','video/webm']
-  function validate(doc,offline=false) {
+  function filename(name){
+    let base=Array.from(name.normalize().replace(/[<>:"/\\|?*\x00-\x1f]/g,'_')).slice(0,60).join('').trim().replace(/[. ]+$/,'')
+    if(/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base))base='_'+base
+    return (base||'Quiz')+'.json'
+  }
+  function relative(src){
+    return typeof src==='string' && src.startsWith('media/') && src.split('/').every(part=>part && !/[. ]$/.test(part) && !/[<>:"\\|?*%\x00-\x1f]/.test(part))
+  }
+  function validate(doc,offline=false,folder=false) {
     const errors = []
     const bad = (p,msg) => errors.push(p+' — '+msg)
     function object(x,p,keys) {
@@ -101,6 +109,7 @@ const Format = (() => {
           const {mime:m,src}=q.media
           if (!mime.includes(m)) bad(a+'.media.mime','unsupported format')
           if (typeof src!=='string') bad(a+'.media.src','missing source')
+          else if(folder && !offline && relative(src)){ /* Resolved only from a user-selected folder. */ }
           else if (/^https:\/\//.test(src)) {
             try {const u=new URL(src); if (u.username || u.password) throw Error()} catch {bad(a+'.media.src','invalid HTTPS URL')}
             if (offline) bad(a+'.media.src','prepare locally before launch')
@@ -115,6 +124,26 @@ const Format = (() => {
     })
     return errors
   }
-  return {validate,defaults,types,options,choices,mime}
+  async function resolveMedia(doc,entries,encode){
+    const errors=validate(doc,false,true)
+    if(errors.length)throw Error(errors.join('\n'))
+    const files=new Map()
+    for(const [name,file] of entries){
+      const key=name.normalize()
+      if(files.has(key))throw Error('Duplicate file '+key)
+      files.set(key,file)
+    }
+    let size=JSON.stringify(doc).length
+    for(const round of doc.rounds)for(const q of round.questions){
+      if(!relative(q.media?.src))continue
+      const {src,mime}=q.media
+      const file=files.get(src.normalize())
+      if(!file)throw Error('Missing file '+src)
+      size+=4*Math.ceil(file.size/3)+mime.length+13-src.length
+      if(file.size>47000000 || size>64000000)throw Error('Media exceeds package limit at '+src)
+      q.media.src=await encode(file,mime)
+    }
+  }
+  return {validate,defaults,types,options,choices,mime,filename,relative,resolveMedia}
 })()
 if (typeof module !== 'undefined') module.exports=Format

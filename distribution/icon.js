@@ -23,17 +23,24 @@ module.exports=function icon(file){
     header.writeUInt32LE(offset,pos+12)
     offset+=frame.length
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const u=(x+.5)/size,v=(y+.5)/size
+      const color=pixel(x,y,size)
       const p=40+4*((size-1-y)*size+x)
-      if(Math.hypot(Math.max(0,Math.abs(u-.5)-.29),Math.max(0,Math.abs(v-.5)-.29))>.2){
+      if(!color[3]){
         frame[40+pixels+(size-1-y)*Math.ceil(size/32)*4+(x>>3)]|=128>>(x%8)
         continue
       }
-      const a=u+(v-.5)*.31
-      const stripe=v>.21 && v<.79
-      frame.writeUInt32BE(stripe&&a>.30&&a<.46?0x43caffff:stripe&&a>.53&&a<.69?0xfff7eeff:0x361d0bff,p)
+      frame.set(color,p)
     }
     return frame
   })
   fs.writeFileSync(file,Buffer.concat([header,...frames]))
 }
+
+function pixel(x,y,size){
+  const u=(x+.5)/size,v=(y+.5)/size
+  if(Math.hypot(Math.max(0,Math.abs(u-.5)-.29),Math.max(0,Math.abs(v-.5)-.29))>.2)return [0,0,0,0]
+  const a=u+(v-.5)*.31
+  const stripe=v>.21 && v<.79
+  return stripe&&a>.30&&a<.46?[67,202,255,255]:stripe&&a>.53&&a<.69?[255,247,238,255]:[54,29,11,255]
+}
+module.exports.pixel=pixel

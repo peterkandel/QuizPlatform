@@ -1,7 +1,14 @@
 {
   "name": "quiz-platform",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "engines": {"node": ">=24"},
-  "scripts": {"start":"node server.js", "test":"node --test", "build:windows":"node distribution/build.js", "verify:windows":"node distribution/verify.js"}
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:windows": "node distribution/build.js",
+    "verify:windows": "node distribution/verify.js",
+    "build:mac": "bash distribution/mac/build.sh",
+    "build:linux": "bash distribution/linux/build.sh"
+  }
 }

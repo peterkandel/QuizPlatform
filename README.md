@@ -1,28 +1,34 @@
 # QuizPlatform
 
-Run a live quiz from a Windows laptop, project questions and scores, and turn team phones into buzzers. The competition runs on your local network. No accounts, cloud services or internet connection are needed during play.
+Run a live quiz on a laptop, send questions and scores to a projector, and turn phones into team buzzers. Your event stays on the local network. No cloud account or terminal is needed to host a prepared competition.
 
-[![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Setup.exe) [![Download portable ZIP](docs/portable.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Portable.zip)
+[![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Setup.exe) [![Download for macOS](docs/mac.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-macOS-Universal.dmg)
 
-[Latest stable release](https://github.com/peterkandel/QuizPlatform/releases/latest) · [Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
+[Latest stable release](https://github.com/peterkandel/QuizPlatform/releases/latest) · [Windows portable](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Portable.zip) · [Institutional MSI](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Setup.msi) · [Linux AppImage](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Linux-x86_64.AppImage) · [Debian / Ubuntu](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Linux-amd64.deb)
 
-These links target the latest published stable version. Until the first stable release is published, use the [releases page](https://github.com/peterkandel/QuizPlatform/releases) to check availability.
+**Availability** — These buttons target the cross-platform release filenames. If the latest release is still v1.0.0, use its [Windows installer](https://github.com/peterkandel/QuizPlatform/releases/download/v1.0.0/QuizPlatform-Setup.exe) or [portable ZIP](https://github.com/peterkandel/QuizPlatform/releases/download/v1.0.0/QuizPlatform-Portable.zip). Only assets listed on the published release are available.
 
-![Audience view of a timed question from Signal Open](docs/screen.jpg)
+[Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
 
-## Choose your Windows download
+![Signal Open projected question and timer](docs/screen.jpg)
 
-Use a Windows 11 x64 PC with .NET Framework 4.8 or later, local writable storage and a modern browser. Chrome is the tested browser. The launcher also looks for Microsoft Edge when Chrome is absent. The runtime is bundled. No source checkout, terminal or development tools are needed.
+## Choose a download
 
-- **Installer** — Open QuizPlatform-Setup.exe, choose whether to add a desktop shortcut, select Install and finish. Open QuizPlatform from Start. To update, save a backup, close the controller and run the newer installer. Windows Settings → Apps → Installed apps removes the program. Your data stays in `%LOCALAPPDATA%\QuizPlatform\Data`.
-- **Portable** — Choose Extract All on QuizPlatform-Portable.zip. Open the extracted QuizPlatform folder and double-click QuizPlatform.exe. Keep App and Data beside it. For an update, extract to a new directory and copy the previous Data folder while both applications are stopped.
-- **Security** — The executables are unsigned. SmartScreen may warn about an unfamiliar app. Use this repository's release page, verify the checksum and follow your venue's software policy. Keep Windows protections enabled.
+| Target | Requirements | Start here |
+| --- | --- | --- |
+| Windows x64 | Windows 11, .NET Framework 4.8 or later | Run Setup and open QuizPlatform from Start. Or extract the ZIP and double-click QuizPlatform.exe. IT can use the per-user MSI. |
+| Mac arm64 or x86-64 | macOS 13.5 or later | Open the universal DMG and drag QuizPlatform to Applications. Check release signing status first. |
+| Linux x86-64 | Ubuntu 22.04+ or Debian 12+ desktop with GTK 3 | Open the .deb in Software Install, or allow execution of the AppImage on a compatible desktop with FUSE. |
+
+These are build targets. Check the release notes for verification and signing status. Each application bundles Node. Use a current graphical browser, local writable storage and a trusted IPv4 network. Chrome is the reference browser. Windows and Linux files are unsigned. macOS may block an unnotarized build. Keep system protections enabled.
+
+Read [Installation and updates](INSTALLATION.md) for the correct data location, permissions, supported installer switches and troubleshooting.
 
 ## Host your first event
 
 1. Connect the laptop and phones to a trusted Wi-Fi router or hotspot. They must be able to reach each other on TCP 8787. Leave the controller running.
 2. In **Setup**, choose **Full demo → Use this package → Review & launch → Check offline readiness → Save & launch**. The nine-round demo includes images, audio and video.
-3. Extend the laptop desktop. Open **Projector** on the audience display, enable sound and press F11. Keep the answers and judging controls on the laptop.
+3. Extend the laptop desktop. Open **Projector** on the audience display, enable sound and select Fullscreen. Keep the answers and judging controls on the laptop.
 4. Select **Join QR**. Have one phone per team scan the code or enter the displayed address. Compare the pairing codes and approve each team.
 5. Show the rules and start the round. Use C for correct, W for incorrect, S for skip and P for pause. Pause before using **Save backup**. End with **Stop and close**.
 
@@ -56,7 +62,7 @@ Open [Host](http://127.0.0.1:8787/host) and [Projector](http://127.0.0.1:8787/sc
 
 ## Signal · Show operation
 
-1. Start Chrome and use Windows extended display mode. Keep the desktop with the operator controls private. Move only **Projector** to the auditorium display. Move the pointer there to expose **Enable sound** and **Fullscreen**. Enable sound once after each page load. F11 also toggles fullscreen. The small host preview is silent.
+1. Start Chrome and extend the desktop in display settings. Keep the desktop with the operator controls private. Move only **Projector** to the auditorium display. Move the pointer there to expose **Enable sound** and **Fullscreen**. Enable sound once after each page load. F11 also toggles fullscreen on Windows and Linux. The small host preview is silent.
 2. Use **Show settings** after launching an event to enter an organizer name and upload an optional PNG, JPEG or WebP logo up to 1 MB. These settings are local to the saved event name and stored separately from exported packages. Sound settings persist across events. Nine independent switches control opening, registered buzz, correct, incorrect, pass, last five seconds, time up, round introduction and winner cues. Master mute also mutes projected question media. Use one audio-enabled projector to avoid echo.
 3. Start on **Welcome**, then choose **Join QR**, **Teams** and **Rules** beside the preview. Return to check-in between questions as needed. **Standings** and **Break** are available at the same times. **Live** restores the current public content. Changing scenes preserves scores, roster and buzz order. Starting a question returns to live automatically. During play use P for emergency pause. After a server restart verify the restored state before choosing Resume.
 4. Read the prompt and private answer from the center column. The next preview is private. Expand entries in the left question list to inspect the round or select a matching reserve. **Setup** opens the package editor separately. Saved edits apply on the next launch. Click a score to adjust it. Select **Teams** for phone approval and unpairing. The public answer appears only after confirming **Reveal answer**. Returning to Live after a break restores a previously revealed answer.
@@ -76,9 +82,9 @@ Typography uses installed system fonts. All nine original cues are synthesized w
 
 ## Standalone buzzer rehearsal
 
-1. Connect the laptop and phones to the same trusted Wi-Fi, wired LAN with an access point, or laptop hotspot. Use a network that allows devices to reach the laptop on TCP 8787. Guest isolation or Windows Firewall can block access. Keep the laptop awake.
+1. Connect the laptop and phones to the same trusted Wi-Fi, wired LAN with an access point, or laptop hotspot. Use a network that allows devices to reach the laptop on TCP 8787. Guest isolation or a firewall can block access. Keep the laptop awake.
 2. On the laptop open [Host](http://127.0.0.1:8787/host). Use this literal address. Host access trusts local processes and users of the laptop. Use extended display mode so the private desktop stays off the auditorium screen.
-3. Open [Projector](http://127.0.0.1:8787/screen), move it to the second display and press F11. Show QR returns to check-in and clears the order. Select the laptop address for the event network in Host. Wi-Fi and Ethernet are prioritized over virtual adapters. A 127.0.0.1 link only works on this laptop.
+3. Open [Projector](http://127.0.0.1:8787/screen), move it to the second display and select Fullscreen. Show QR returns to check-in and clears the order. Select the laptop address for the event network in Host. Wi-Fi and Ethernet are prioritized over virtual adapters. A 127.0.0.1 link only works on this laptop.
 4. Set a limit of 1–32 teams (default 5). Pre-create teams or approve new names as phones join. Each phone scans the QR or opens the exact displayed HTTP URL in a regular browser. For laptop rehearsal use separate browser profiles for different phones.
 5. Compare the six characters on the phone with the request before approving. An existing name pairs an unpaired team or offers replacement. Reject unwanted requests. Use arrows to reorder, Rename to edit, Unpair to revoke access or Remove to discard a team and its buzz.
 6. Open buzzing starts a fresh order. Tap BUZZ once per team. Close freezes results. Reset order clears the list and leaves buzzing closed. Joining and replacement require closed buzzing or check-in.
@@ -86,7 +92,7 @@ Typography uses installed system fonts. All nine original cues are synthesized w
 
 ## Recovery and operation
 
-Restart with the same command. SQLite restores the saved quiz, scores, roster, requests, bindings, network preference and order from `data/event.sqlite`. Live quizzes recover paused. Check the remaining time and resume. Standalone buzzing recovers closed. Closing a browser tab leaves the server clock running. Keep the same IP and browser with cookies enabled. Tabs in a profile share a device cookie for seven days. If the address changes, rescan and approve replacement. Back up the data folder with the server stopped. It contains private material.
+Reopen the same application. SQLite restores the saved quiz, scores, roster, requests, bindings, network preference and order from the [profile database](INSTALLATION.md). Live quizzes recover paused. Check the remaining time and resume. Standalone buzzing recovers closed. Closing a browser tab leaves the server clock running. Keep the same IP and browser with cookies enabled. Tabs in a profile share a device cookie for seven days. If the address changes, rescan and approve replacement. Back up the data folder with the server stopped. It contains private material.
 
 Use a trusted private network. HTTP traffic is unencrypted. Only loopback can administer. Keep team names public-safe. Timing follows server receipt of complete requests, so network latency can affect placement. A phone may continue to appear online briefly after loss of signal. Keep browsers foregrounded.
 
@@ -94,15 +100,14 @@ Use a trusted private network. HTTP traffic is unencrypted. Only loopback can ad
 
 Development uses a separate data directory. With both servers stopped, a copy of a verified SQLite backup can be placed in a fresh portable Data folder as event.sqlite. Keep the original safe.
 
-To rebuild from source on Windows use the official Node 24.16.0 x64 runtime, .NET Framework x64 compiler and Windows tar. Stop the portable app before running `node distribution/build.js`. It verifies the pinned runtime and license and writes the installer, archives and SHA-256 manifest under dist/release. Use `node distribution/verify.js` with port 8787 free. The ZIP excludes working databases.
+Build installers on the matching operating system. Follow [RELEASE.md](RELEASE.md) for tooling, platform verification and release gates. The development server keeps its database in `data/event.sqlite`.
 
 In PowerShell from the project folder run `node --test`, then `node server.js`. Leave that terminal running. Stop with Ctrl+C. The npm equivalents are `npm.cmd test` and `npm.cmd start`.
 
-See [RELEASE.md](RELEASE.md) for reproducible build steps, versioning and draft release checks.
 
 ## Code
 
-startup.js manages startup, local backups and shutdown. session.js stores the active definition separately from live checkpoints. distribution/Launcher.cs controls the portable server over private process pipes.
+startup.js manages startup, local backups and shutdown. session.js stores the active definition separately from live checkpoints. Windows, macOS and Linux launchers control the same server over private process pipes.
 
 - server.js handles HTTP, role boundaries, SQLite, network discovery and Server-Sent Events with periodic snapshots.
 - event.js handles state transitions and role-specific views. Private request and pairing data are excluded from the projector view.

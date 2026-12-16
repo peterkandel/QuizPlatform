@@ -8,5 +8,9 @@ const numeric=[...match.slice(1,4),revision].join('.')
 const tag='v'+version
 if(process.env.RELEASE_TAG)assert.equal(process.env.RELEASE_TAG,tag)
 assert.equal(require('../package-lock.json').packages[''].version,version)
-module.exports={version,numeric,tag}
+assert(+match[1]<=255 && +match[2]<=255 && +match[3]<=654 && (!match[5] || +match[5]<=48),'Version exceeds MSI limits')
+const ordinal=match[4]?(match[4]==='rc'?50:0)+Number(match[5]):99
+const msi=match[1]+'.'+match[2]+'.'+(+match[3]*100+ordinal)
+const deb=version.replace('-', '~')
+module.exports={version,numeric,tag,msi,deb}
 if(require.main===module)console.log(tag)

@@ -13,24 +13,12 @@ assert.equal(process.platform,'win32')
 assert.equal(process.arch,'x64')
 assert.equal(process.version,'v24.16.0','Review the runtime, checksum and license together before changing versions.')
 assert.equal(sha(process.execPath),runtime,'Unexpected Node executable')
-const license=fs.readFileSync(path.join(__dirname,'Node-LICENSE.txt'),'utf8').replaceAll('\r\n','\n')
-assert.equal(createHash('sha1').update('blob '+Buffer.byteLength(license)+'\0'+license).digest('hex'),'403ea3c5717087b20e9cddaa2b4881256b6b4858','Unexpected Node license')
-const files=['app.js','engine.js','event.js','format.js','library.js','live.js','presentation.js','server.js','session.js','signal.js','sounds.js','stage.js','startup.js','studio.js','index.html','phone.html','screen.html','studio.html','signal.css','style.css','examples/minimal.json','examples/all-rounds.json','examples/demonstration.json','vendor/LICENSE',
-  ...['LICENSE-MIT','index.js','QR8bitByte.js','QRBitBuffer.js','QRErrorCorrectLevel.js','QRMaskPattern.js','QRMath.js','QRMode.js','QRPolynomial.js','QRRSBlock.js','QRUtil.js'].map(name=>'vendor/QRCode/'+name)]
-const docs=['IMPORT_GUIDE.md','HOST_MANUAL.md','VENUE_SETUP.md','TROUBLESHOOTING.md','TESTING_CHECKLIST.md','CHANGELOG.md','THIRD_PARTY_NOTICES.md']
 fs.mkdirSync(dist,{recursive:true})
 const staging=fs.mkdtempSync(path.join(dist,'build-'))
 const bundle=path.join(staging,'QuizPlatform')
 const app=path.join(bundle,'App')
-fs.mkdirSync(app,{recursive:true})
-for(const file of files){
-  const dest=path.join(app,file)
-  fs.mkdirSync(path.dirname(dest),{recursive:true})
-  fs.copyFileSync(path.join(base,file),dest)
-}
-for(const doc of docs)fs.copyFileSync(path.join(base,doc),path.join(app,doc))
+require('./payload')(app)
 fs.copyFileSync(process.execPath,path.join(app,'node.exe'))
-fs.writeFileSync(path.join(app,'Node-LICENSE.txt'),license)
 fs.copyFileSync(path.join(__dirname,'START HERE.txt'),path.join(bundle,'START HERE.txt'))
 const compiler=path.join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
 const {version,numeric,tag}=require('./version')
@@ -61,10 +49,10 @@ function archive(filename,cwd,items){
   assert.ok(!entries.some(p=>/\/data\/|\.sqlite|\.git\/|\.test\.js|\.log$/i.test(p)))
   return zip
 }
-const portable=archive('QuizPlatform-Portable.zip',staging,['QuizPlatform'])
-const setup=path.join(staging,'QuizPlatform-Setup.exe')
+const portable=archive('QuizPlatform-Windows-Portable.zip',staging,['QuizPlatform'])
+const setup=path.join(staging,'QuizPlatform-Windows-Setup.exe')
 compile(path.join(staging,'Uninstall.exe'),['Install'],['/define:REMOVE'])
-compile(setup,['Install','Wizard'],['/resource:QuizPlatform-Portable.zip,Payload','/resource:Uninstall.exe,Removal'])
+compile(setup,['Install','Wizard'],['/resource:QuizPlatform-Windows-Portable.zip,Payload','/resource:Uninstall.exe,Removal'])
 const samples=archive('Sample-Quizzes.zip',base,['examples/demonstration.json','examples/all-rounds.json','examples/minimal.json','IMPORT_GUIDE.md'])
 const templates=path.join(staging,'templates')
 fs.mkdirSync(templates)
@@ -81,8 +69,9 @@ for(const [file,source] of [['Single-round','minimal'],['Seven-round','all-round
 }
 fs.copyFileSync(path.join(base,'IMPORT_GUIDE.md'),path.join(templates,'IMPORT_GUIDE.md'))
 const forms=archive('Import-Templates.zip',templates,fs.readdirSync(templates))
-const assets=[setup,portable,samples,forms]
-const out=path.join(dist,'release')
+const msi=require('./msi')(staging,compiler)
+const assets=[setup,msi,portable,samples,forms]
+const out=path.join(dist,'windows')
 fs.mkdirSync(out,{recursive:true})
 for(const file of assets)fs.copyFileSync(file,path.join(out,path.basename(file)))
 fs.writeFileSync(path.join(out,'SHA256SUMS.txt'),assets.map(file=>sha(file)+'  '+path.basename(file)+'\n').join(''))

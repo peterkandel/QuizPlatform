@@ -1,5 +1,15 @@
 # Recovery desk
 
+See [Installation](INSTALLATION.md) for the profile path on each OS. Always pause, back up and stop before changing installations.
+
+**Windows MSI** — Install in the intended user's account. If the other installer type is present, remove it first via Installed apps. Have IT inspect a verbose Windows Installer log for errors such as 1603. Preserve the user data folder. Never change Windows Installer system directory permissions to force installation.
+
+**Mac refuses launch** — Check the release's signing and notarization status. An ad-hoc build can be rejected. Use an approved signed build or contact IT. Check local network authorization and firewall policy if phones cannot join.
+
+**Linux does not open** — Verify x86-64 architecture, executable permission and a GTK 3 graphical desktop. If AppImage mounting is unavailable, use the .deb edition. Check the default browser and desktop permission to open local URLs.
+
+**Display or playback** — Select extended displays in macOS Displays or Linux display settings. Move the projector tab to a new window if needed. Use Fullscreen on the projector page. Browser codecs vary. Test local MP4, sound and every embedded clip before the audience arrives.
+
 **Port 8787 busy** — Look for an existing controller. Open Host desk there. Stop the earlier server cleanly before starting another. Check for a development terminal running node server.js.
 
 **No browser or startup failure** — Extract all files locally into a writable folder. Keep App beside the executable. Check Chrome installation and visit http://127.0.0.1:8787/host. Check free space and venue application policy. The launcher is unsigned. Verify the archive against a trusted checksum before use.

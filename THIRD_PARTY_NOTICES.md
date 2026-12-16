@@ -1,5 +1,9 @@
 # Third-party notices
 
+All formats use Node.js 24.16.0. Mac includes arm64 and x64 binaries combined as a universal binary. Linux includes the x64 runtime. The corresponding Node-LICENSE.txt and QR notices are installed under App, inside Resources/App on macOS. Native platform facilities include Windows Installer and .NET, Apple AppKit, Linux GTK 3 and the desktop browser. These system libraries and browsers are not bundled.
+
+The AppImage additionally uses [type2-runtime 20251108](https://github.com/AppImage/type2-runtime/tree/20251108). See AppImage-LICENSE.txt and notices/ inside the image for MIT, musl, libfuse, squashfuse, zstd, zlib and mimalloc notices. The notices folder also includes the runtime source, patches, rebuild instructions and libfuse 3.15.0 source. You may replace or relink that runtime under the applicable component terms. To use a rebuilt runtime, extract the AppDir, regenerate its SquashFS filesystem and concatenate the replacement runtime and filesystem as in distribution/linux/build.sh. Original quiz files and examples do not contain the runtime.
+
 The Windows x64 portable build includes a copy of the installed Node.js v24.16.0 executable. The unmodified runtime SHA-256 is b3094d0b49f9ad602262a9921551737bb97637c05dd357a06ae98188d7290aa3. Its full [upstream notice](https://github.com/nodejs/node/blob/v24.16.0/LICENSE) including bundled component licenses is reproduced in distribution/Node-LICENSE.txt in the source tree and Node-LICENSE.txt beside node.exe in the portable build. This includes the runtime's SQLite components.
 
 The QR encoder in vendor/QRCode is the Node adaptation from qrcode-terminal 0.12.0 by Gord Tanner and contributors. See [the upstream project](https://github.com/gtanner/qrcode-terminal), vendor/LICENSE for the Apache 2.0 text and included notices, and vendor/QRCode/LICENSE-MIT for QRCode for JavaScript, copyright 2009 Kazuhiko Arase. Original headers are retained.

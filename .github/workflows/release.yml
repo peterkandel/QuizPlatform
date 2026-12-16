@@ -1,0 +1,199 @@
+name: Cross-platform release
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Leave blank for verification only. Enter an approved existing tag to retry a draft.
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || '' }}
+jobs:
+  source:
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.event.created && !github.event.deleted))
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]
+            git checkout --detach "refs/tags/$RELEASE_TAG"
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then test "$(git rev-parse HEAD)" = "$GITHUB_SHA"; fi
+          fi
+          git merge-base --is-ancestor HEAD origin/main
+          node distribution/version.js
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+  windows:
+    needs: source
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: node --test
+      - run: node distribution/build.js
+      - run: node distribution/verify.js
+      - run: ./distribution/runner-install.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: target-windows-${{ github.run_attempt }}
+          path: |
+            dist/windows/*.exe
+            dist/windows/*.msi
+            dist/windows/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  mac:
+    needs: source
+    runs-on: macos-15
+    timeout-minutes: 25
+    outputs:
+      signing: ${{ steps.package.outputs.signing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: node --test
+      - id: package
+        run: bash distribution/mac/build.sh
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          MAC_IDENTITY: ${{ secrets.MAC_IDENTITY }}
+          MAC_APPLE_ID: ${{ secrets.MAC_APPLE_ID }}
+          MAC_APP_PASSWORD: ${{ secrets.MAC_APP_PASSWORD }}
+          MAC_TEAM_ID: ${{ secrets.MAC_TEAM_ID }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: target-mac-${{ github.run_attempt }}
+          path: |
+            dist/mac/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  linux:
+    needs: source
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: node --test
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-3-dev squashfs-tools desktop-file-utils xvfb xauth
+      - run: bash distribution/linux/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: target-linux-${{ github.run_attempt }}
+          path: |
+            dist/linux/*.AppImage
+            dist/linux/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  collect:
+    needs: [source, windows, mac, linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: target-*-${{ github.run_attempt }}
+          path: assets
+          merge-multiple: true
+      - name: Verify inventory and generate checksums
+        working-directory: assets
+        run: |
+          set -euo pipefail
+          files=(QuizPlatform-Windows-Setup.exe QuizPlatform-Windows-Setup.msi QuizPlatform-Windows-Portable.zip QuizPlatform-macOS-Universal.dmg QuizPlatform-Linux-x86_64.AppImage QuizPlatform-Linux-amd64.deb Sample-Quizzes.zip Import-Templates.zip)
+          test "$(ls -A | wc -l)" -eq 8
+          for name in "${files[@]}"; do test -s "$name"; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          sha256sum * >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-${{ github.run_attempt }}
+          path: assets/*
+          compression-level: 0
+          retention-days: 7
+  draft:
+    needs: [source, collect, mac]
+    if: needs.source.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-${{ github.run_attempt }}
+          path: assets
+      - name: Prepare draft and compare downloaded attachments
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.source.outputs.commit }}
+          SIGNING: ${{ needs.mac.outputs.signing }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING"
+          sha256sum -c SHA256SUMS.txt
+          repo="repos/$GH_REPO"
+          test "$(gh api "$repo/commits/refs/tags/$RELEASE_TAG" --jq .sha)" = "$COMMIT"
+          gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name' > ../prior
+          if grep -Fxq "$RELEASE_TAG" ../prior; then echo 'Existing draft or release'; exit 1; fi
+          flags=(--verify-tag --draft --title "QuizPlatform $RELEASE_TAG")
+          if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
+          notes="QuizPlatform $RELEASE_TAG • Windows x64 (EXE, per-user MSI, portable), universal macOS (Intel and Apple Silicon), Linux x86-64 (Debian and AppImage). Bundled Node runtime. Windows and Linux unsigned. macOS $SIGNING. Back up before upgrading. See https://github.com/$GH_REPO/blob/$COMMIT/INSTALLATION.md and https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md. Built from $COMMIT."
+          gh release create "$RELEASE_TAG" "${flags[@]}" --notes "$notes" ./*
+          gh api "$repo/releases?per_page=100" | jq -e --arg tag "$RELEASE_TAG" '.[] | select(.tag_name==$tag and .draft and (.assets|length)==9)' > ../draft.json
+          for file in *; do
+            id=$(jq -er --arg name "$file" '.assets[] | select(.name==$name) | .id' ../draft.json)
+            gh api -H 'Accept: application/octet-stream' "$repo/releases/assets/$id" > ../download
+            cmp "$file" ../download
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            size=$(stat -c %s "$file")
+            jq -e --argjson id "$id" --argjson size "$size" --arg hash "sha256:$digest" '.assets[] | select(.id==$id and .size==$size and .digest==$hash)' ../draft.json >/dev/null
+            echo "$file $size $digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

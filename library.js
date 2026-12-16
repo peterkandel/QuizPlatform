@@ -43,8 +43,8 @@ function decode(media) {
 }
 function library(db) {
   db.exec('CREATE TABLE IF NOT EXISTS packages(name TEXT PRIMARY KEY, body TEXT); CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, bytes BLOB)')
-  function inspect(doc,offline=false) {
-    const errors=validate(doc,offline)
+  function inspect(doc,offline=false,folder=false) {
+    const errors=validate(doc,offline,folder)
     if (!errors.length) doc.rounds.forEach((r,i)=>r.questions.forEach((q,j)=>{
       if (q.media?.src.startsWith('data:')) {
         try {decode(q.media)} catch(e) {errors.push('rounds['+i+'].questions['+j+'].media — '+e.message)}

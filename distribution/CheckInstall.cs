@@ -6,7 +6,7 @@ using System.Diagnostics;
 class Test {
     static void Main(string[] args) {
         string folder=AppDomain.CurrentDomain.BaseDirectory;
-        string setup=Path.GetFullPath(Path.Combine(folder,@"..\release\QuizPlatform-Setup.exe"));
+        string setup=Path.GetFullPath(Path.Combine(folder,@"..\windows\QuizPlatform-Windows-Setup.exe"));
         var type=Assembly.LoadFrom(setup).GetType("Installation");
         dynamic app=Activator.CreateInstance(type,Path.Combine(folder,"User profile"),false);
         if(args[0]=="remove") {

@@ -47,8 +47,14 @@ Verified main at 656c7fb locally and on GitHub before Stage 5.
 
 ## Stage 5 · Release engineering · implementation approved
 
-Owner approved the implementation. Commit, push, version tag, draft verification and publication remain separate steps.
+Published v1.0.0 from 7cb4878. The Windows workflow passed and the release API reported five uploaded assets. Independent direct downloads were blocked locally.
 
 GitHub reported a public repository and no tags or releases at the initial inspection. Proposed first stable version v1.0.0. Added a per-user Windows setup wizard, versioned Signal icon and launcher, data-preserving repair and removal, separate portable and example archives, checksums, actual Chrome screenshots and a tag-driven draft workflow. See RELEASE.md.
 
-Local checks cover the isolated installation engine, repair, preserved event database, uninstall, portable Chrome startup, projector, sample imports and recovery. The isolated harness skips Windows profile registration. Hosted registration checks await an approved tag. Clean Windows, venue hardware, cross-version upgrades and SmartScreen behavior still need confirmation. GitHub draft assets and published download links remain unverified until their separate gates. No visibility change authorized.
+Local checks covered the isolated installation engine, repair, preserved event database, uninstall, portable Chrome startup, projector, sample imports and recovery. Hosted Windows registration checks passed on v1.0.0.
+
+## Cross-platform distribution · implementation review
+
+Proposed v1.1.0 because v1.0.0 is already public. Main and tag initially matched 7cb4878. Keep the public repository unchanged. Windows EXE, MSI and portable share the application allowlist. AppKit and GTK controllers use the same private stdin protocol. See RELEASE.md for architecture and release gates.
+
+Local scope includes Windows builds, installer payload verification, isolated EXE lifecycle, all application tests, macOS and Linux file staging and shell syntax. A local MSI administrative extraction reported Windows Installer 2503 and 2502 with a denied Windows Installer state file. Embedded cabinet verification uses the MSI API and byte comparison instead. WSL enumeration was denied and no macOS toolchain was available. Native Mac, Linux, MSI maintenance, signing, hardware and cross-platform downloads are outstanding until approved checks. No new workflow, tag or publication yet.

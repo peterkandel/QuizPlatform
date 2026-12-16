@@ -11,12 +11,11 @@ const engine = require('./engine')
 const {cue}=require('./presentation')
 const {library,parse}=require('./library')
 
-function networks() {
-  const entries = Object.entries(os.networkInterfaces())
-  const priority = name => /virtual|vethernet|vmware/i.test(name) ? 2 : /wi-fi|ethernet/i.test(name) ? 0 : 1
-  return entries.sort(([a],[b]) => priority(a)-priority(b))
-    .flatMap(([,nets]) => nets.filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address))
-    .concat('127.0.0.1')
+function networks(interfaces=os.networkInterfaces()) {
+  const priority = name => /virtual|vethernet|vmware|^(docker|br-|veth|utun|tun|tap|virbr|tailscale|wg)/i.test(name) ? 2 : /wi-fi|ethernet|^(en|wl|eth)/i.test(name) ? 0 : 1
+  const ipv4=Object.entries(interfaces).sort(([a],[b]) => priority(a)-priority(b))
+    .flatMap(([,nets]) => (nets||[]).filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address))
+  return [...new Set([...ipv4,'127.0.0.1'])]
 }
 
 function qrImage(url) {
@@ -159,7 +158,7 @@ function createServer(file) {
       const input = packageRoute ? parse(body) : JSON.parse(body)
       if (packageRoute) {
         if (route==='/library') books.save(input)
-        else books.inspect(input)
+        else books.inspect(input,false,req.url==='/validate?folder')
         return reply(200)
       }
       if (!input || typeof input.action !== 'string') return reply(400)
@@ -222,6 +221,7 @@ function createServer(file) {
 }
 
 if (require.main === module) {
-  require('./startup').run(createServer,process.argv.includes('--portable') || process.argv.includes('--installed'),process.argv.includes('--installed'))
+  const args=process.argv.slice(2)
+  require('./startup').run(createServer,args.some(x=>['--portable','--installed','--desktop'].includes(x)),args.includes('--installed'),args.includes('--desktop'))
 }
-module.exports = {createServer}
+module.exports = {createServer,networks}

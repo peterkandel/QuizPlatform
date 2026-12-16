@@ -3,8 +3,13 @@ const path=require('node:path')
 const readline=require('node:readline')
 const {DatabaseSync}=require('node:sqlite')
 
-function run(createServer,portable=false,installed=false){
-  const dir=path.resolve(__dirname,installed?'../../Data':portable?'../Data':'data')
+function desktopData(platform=process.platform,home=require('node:os').homedir(),xdg=process.env.XDG_DATA_HOME){
+  if(platform==='darwin')return path.join(home,'Library','Application Support','QuizPlatform')
+  if(platform==='linux')return path.join(xdg && path.isAbsolute(xdg)?xdg:path.join(home,'.local','share'),'quizplatform')
+  throw Error('Unsupported desktop platform')
+}
+function run(createServer,portable=false,installed=false,desktop=false){
+  const dir=desktop?desktopData():path.resolve(__dirname,installed?'../../Data':portable?'../Data':'data')
   const file=path.join(dir,'event.sqlite')
   let server,stopped=false
   function stop(){
@@ -30,7 +35,7 @@ function run(createServer,portable=false,installed=false){
     }
   }
   try{
-    fs.mkdirSync(dir,{recursive:true})
+    fs.mkdirSync(dir,{recursive:true,mode:0o700})
     server=createServer(file)
   }catch(e){
     console.log('ERROR Cannot open the application or Data folder. Extract the complete ZIP into a writable local folder. If the database is damaged, preserve it and restore a backup.')
@@ -59,4 +64,4 @@ function run(createServer,portable=false,installed=false){
     console.log('READY http://127.0.0.1:8787/host')
   })
 }
-module.exports={run}
+module.exports={run,desktopData}

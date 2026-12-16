@@ -73,7 +73,7 @@ class Launcher : Form {
     void Start() {
         try {
             string app = Path.Combine(root,"App");
-            var info = new ProcessStartInfo(Path.Combine(app,"node.exe"),File.Exists(Path.Combine(root,"installed.version"))?"server.js --installed":"server.js --portable");
+            var info = new ProcessStartInfo(Path.Combine(app,"node.exe"),(File.Exists(Path.Combine(root,"installed.version")) || File.Exists(Path.Combine(root,"managed.version")))?"server.js --installed":"server.js --portable");
             info.WorkingDirectory=app;
             info.UseShellExecute=false;
             info.CreateNoWindow=true;

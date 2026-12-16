@@ -1,5 +1,11 @@
 # QuizPlatform package format · version 1
 
+## Transferring local media
+
+Use **Export JSON** after preparing media to create one portable file. For editing with separate local media in 1.1, use **Import folder** and explicitly select one folder with a single top-level JSON file plus a media subfolder. Use ordinary v1 syntax with a folder-only source such as `"media":{"mime":"image/png","src":"media/नेपाल flag.png"}`. Use exact case and forward slashes. Nested folders under media are allowed. Paths must start with media/ and have no empty segments, dot segments, trailing dots or spaces, percent escapes, control characters or Windows-reserved punctuation. Use filenames that are valid on all target desktops. NFC-equivalent duplicate names are rejected.
+
+The editor checks the structure and resolves only files explicitly selected in that folder, checks sizes and validates the embedded result before preview. There is no ZIP extraction or server-side local file lookup. Ordinary JSON imports reject relative and absolute filesystem paths. Export after folder import to embed the bytes for older v1 readers. Saved event progress and browser permissions are separate from JSON.
+
 One UTF-8 JSON file describes a reusable event. The file contains private answers. Keep it off the projector. Use the laptop’s [private setup page](http://127.0.0.1:8787/studio) to import it, examine the preview and choose **Use this package**. This changes the editor only. **Save event** stores a copy by name. **Export JSON** downloads the current complete package, without device bindings or live results.
 
 Start with [minimal.json](examples/minimal.json) or [all-rounds.json](examples/all-rounds.json). The latter includes all seven formats, matching Rapid Fire sets, a reserve and an embedded flag image.

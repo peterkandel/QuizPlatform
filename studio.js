@@ -88,13 +88,31 @@ async function previewImport(text) {
     if(discard()){by('dialog').close();adopt(value);dirty=true}
   }))
 }
+function folderImport(){
+  const input=el('input')
+  input.type='file'
+  input.webkitdirectory=true
+  input.onchange=run(async()=>{
+    const files=Array.from(input.files)
+    input.value=''
+    const relative=f=>f.webkitRelativePath.split('/').slice(1).join('/').normalize()
+    const source=files.filter(f=>/^[^/]+\.json$/i.test(relative(f)))
+    if(source.length!==1 || source[0].size>64000000)throw Error('Select a folder with one quiz JSON at its top level (up to 64 MB).')
+    const text=await source[0].text()
+    await request('/validate?folder',text)
+    const value=JSON.parse(text.replace(/^\uFEFF/,''))
+    await Format.resolveMedia(value,files.map(f=>[relative(f),f]),async(f,mime)=>asData(f.slice(0,f.size,mime)))
+    await previewImport(JSON.stringify(value))
+  })
+  return el('label','Import folder ',input)
+}
 async function library() {
   saved=await request('/library')
   const list=select([['','Saved events…'],...saved.map(n=>[n,n])],'',()=>{})
   by('library').replaceChildren(btn('New',()=>{if(discard())adopt(fresh())}),list,btn('Open',()=>list.value && load(list.value)),
     btn('Full demo',async()=>previewImport(JSON.stringify(await request('/examples/demonstration.json')))),
     btn('Try all seven rounds',async()=>previewImport(JSON.stringify(await request('/examples/all-rounds.json')))),
-    el('label','Import JSON ',file('.json',async f=>previewImport(await f.text()))))
+    el('label','Import JSON ',file('.json',async f=>previewImport(await f.text()))),folderImport())
 }
 async function save() {
   if(saved.includes(doc.name) && dirty && !confirm('Overwrite saved event “'+doc.name+'”?')) return false
@@ -108,7 +126,7 @@ async function download() {
   await request('/validate',doc)
   const link=el('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}))
-  link.download=doc.name+'.json'
+  link.download=Format.filename(doc.name)
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
