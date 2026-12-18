@@ -59,6 +59,8 @@ module.exports=function build(dir,compiler){
     [['Host','ProgramMenuFolder','QUIZPLAT|QuizPlatform','C'+app,'[#F'+app+']','','QuizPlatform','','Signal.ico',0,1,'INSTALLDIR']])
   table('Upgrade','UpgradeCode:s38 VersionMin:S20 VersionMax:S20 Language:S255 Attributes:i4 Remove:S255 ActionProperty:s72','UpgradeCode VersionMin VersionMax Language Attributes',
     [[upgrade,'0.0.0',msi,'',256,'','OLDER'],[upgrade,msi,'','',2,'','NEWER']])
+  // AppSearch queries Signature even for raw registry values. FindExe must have no file constraint.
+  table('Signature','Signature:s72 FileName:s255 MinVersion:S20 MaxVersion:S20 MinSize:I4 MaxSize:I4 MinDate:I4 MaxDate:I4 Languages:S255','Signature',[])
   table('RegLocator','Signature_:s72 Root:i2 Key:s255 Name:S255 Type:I2','Signature_',
     [['FindExe',1,'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\QuizPlatform','InstallLocation',18]])
   table('AppSearch','Property:s72 Signature_:s72','Property Signature_',[['EXEFOUND','FindExe']])

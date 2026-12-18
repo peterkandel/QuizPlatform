@@ -57,6 +57,10 @@ class Database {
             info.Persist();
             db.Commit();
             dynamic check=db;
+            dynamic signature=check.OpenView("SELECT FileName, MinVersion, MaxVersion, MinSize, MaxSize, MinDate, MaxDate, Languages FROM `Signature` WHERE `Signature`='FindExe'");
+            signature.Execute();
+            if (signature.Fetch() != null) throw new Exception("FindExe must remain a raw registry search");
+            signature.Close();
             dynamic files=check.OpenView("SELECT * FROM \u0060File\u0060");
             files.Execute();
             int count=0;
