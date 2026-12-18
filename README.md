@@ -2,11 +2,11 @@
 
 Run a live quiz on a laptop, send questions and scores to a projector, and turn phones into team buzzers. Your event stays on the local network. No cloud account or terminal is needed to host a prepared competition.
 
-[![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Setup.exe) [![Download for macOS](docs/mac.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-macOS-Universal.dmg)
+[![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest)
 
-[Latest stable release](https://github.com/peterkandel/QuizPlatform/releases/latest) · [Windows portable](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Portable.zip) · [Institutional MSI](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Windows-Setup.msi) · [Linux AppImage](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Linux-x86_64.AppImage) · [Debian / Ubuntu](https://github.com/peterkandel/QuizPlatform/releases/latest/download/QuizPlatform-Linux-amd64.deb)
+Choose the Windows installer or portable ZIP under **Assets**. The per-user MSI is planned for v1.1.0.
 
-**Availability** — These buttons target the cross-platform release filenames. If the latest release is still v1.0.0, use its [Windows installer](https://github.com/peterkandel/QuizPlatform/releases/download/v1.0.0/QuizPlatform-Setup.exe) or [portable ZIP](https://github.com/peterkandel/QuizPlatform/releases/download/v1.0.0/QuizPlatform-Portable.zip). Only assets listed on the published release are available.
+**Experimental macOS and Linux builds** are intended for device testing. Look for the universal DMG, AppImage and Debian package on the [releases page](https://github.com/peterkandel/QuizPlatform/releases) starting with v1.1.0. Use a sample quiz and keep Windows available for live events.
 
 [Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
 
@@ -17,8 +17,8 @@ Run a live quiz on a laptop, send questions and scores to a projector, and turn 
 | Target | Requirements | Start here |
 | --- | --- | --- |
 | Windows x64 | Windows 11, .NET Framework 4.8 or later | Run Setup and open QuizPlatform from Start. Or extract the ZIP and double-click QuizPlatform.exe. IT can use the per-user MSI. |
-| Mac arm64 or x86-64 | macOS 13.5 or later | Open the universal DMG and drag QuizPlatform to Applications. Check release signing status first. |
-| Linux x86-64 | Ubuntu 22.04+ or Debian 12+ desktop with GTK 3 | Open the .deb in Software Install, or allow execution of the AppImage on a compatible desktop with FUSE. |
+| macOS arm64 or x86-64 (experimental) | macOS 13.5 or later | Open the universal DMG and drag QuizPlatform to Applications. Check release signing status first. |
+| Linux x86-64 (experimental) | Ubuntu 22.04+ or Debian 12+ desktop with GTK 3 | Open the .deb in Software Install, or allow execution of the AppImage on a compatible desktop with FUSE. |
 
 These are build targets. Check the release notes for verification and signing status. Each application bundles Node. Use a current graphical browser, local writable storage and a trusted IPv4 network. Chrome is the reference browser. Windows and Linux files are unsigned. macOS may block an unnotarized build. Keep system protections enabled.
 

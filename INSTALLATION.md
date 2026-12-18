@@ -18,13 +18,17 @@ msiexec.exe /x "QuizPlatform-Windows-Setup.msi" /qn /norestart
 
 These install, force repair and uninstall respectively. Use the matching MSI version for removal and repair. Deploy a higher version with /i. Assign per user, never as SYSTEM or with ALLUSERS. MSI and EXE share the same program and data locations. Close the server, save a backup and remove the current installed edition before changing installer types. Use Windows Settings → Apps → Installed apps for removal. Portable copies remain independent. The Windows files are unsigned. SmartScreen may show a reputation warning. Check the official source and venue policy before proceeding.
 
-## macOS
+## macOS (experimental)
+
+Use a sample quiz to test launch, phone pairing, projector playback and recovery before relying on this build.
 
 QuizPlatform-macOS-Universal.dmg targets Intel and Apple Silicon on macOS 13.5 or later. Open the disk image, drag QuizPlatform into Applications, eject the image and launch from Applications. A system prompt may ask for local network access to allow phones to reach the server. If policy prohibits this, contact IT.
 
 Read the release notes for signing status. Ad-hoc signing does not establish developer identity. Gatekeeper may prevent downloaded unnotarized apps from launching. Use a notarized version or an IT-approved installation if blocked. Do not disable protections. Use Quit to stop, replace the app to upgrade and move the app to Trash to uninstall.
 
-## Linux
+## Linux (experimental)
+
+Test each package separately with a sample quiz. Check launch, phone pairing, projector playback and recovery.
 
 Target a 64-bit Intel or AMD desktop running Ubuntu 22.04 or later or Debian 12 or later with GTK 3, glibc 2.35+, libstdc++ and a graphical browser. Prefer QuizPlatform-Linux-amd64.deb. Open it with your software manager, choose Install, then start QuizPlatform in the application menu. Install a newer package to upgrade. Remove it using your software manager. Installation can require administrator approval.
 

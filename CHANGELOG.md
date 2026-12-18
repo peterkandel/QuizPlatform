@@ -3,7 +3,7 @@
 ## 1.1.0 · Proposed cross-platform release
 
 - Added a per-user Windows MSI alongside the EXE and portable ZIP. Windows download names now include Windows. Existing installed profiles stay in place.
-- Added universal macOS packaging, Debian and AppImage targets, native launchers, profile storage and verification-only Actions builds.
+- Added experimental universal macOS, Debian and AppImage packages for device testing, native launchers, profile storage and verification-only Actions builds.
 - Added folder imports for relative media, portable filenames, network adapter ordering and Unicode transfer tests. Self-contained v1 quizzes remain compatible.
 - Check signing and actual platform results before deployment. Back up your event before changing editions.
 

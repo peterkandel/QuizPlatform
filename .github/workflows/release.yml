@@ -185,7 +185,7 @@ jobs:
           if grep -Fxq "$RELEASE_TAG" ../prior; then echo 'Existing draft or release'; exit 1; fi
           flags=(--verify-tag --draft --title "QuizPlatform $RELEASE_TAG")
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
-          notes="QuizPlatform $RELEASE_TAG • Windows x64 (EXE, per-user MSI, portable), universal macOS (Intel and Apple Silicon), Linux x86-64 (Debian and AppImage). Bundled Node runtime. Windows and Linux unsigned. macOS $SIGNING. Back up before upgrading. See https://github.com/$GH_REPO/blob/$COMMIT/INSTALLATION.md and https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md. Built from $COMMIT."
+          notes="QuizPlatform $RELEASE_TAG • Windows x64 (EXE, per-user MSI, portable). Experimental builds for device testing only: universal macOS (Intel and Apple Silicon) and Linux x86-64 (Debian and AppImage). Use Windows for live events. Bundled Node runtime. Windows and Linux unsigned. macOS $SIGNING. Back up before upgrading. See https://github.com/$GH_REPO/blob/$COMMIT/INSTALLATION.md and https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md. Built from $COMMIT."
           gh release create "$RELEASE_TAG" "${flags[@]}" --notes "$notes" ./*
           gh api "$repo/releases?per_page=100" | jq -e --arg tag "$RELEASE_TAG" '.[] | select(.tag_name==$tag and .draft and (.assets|length)==9)' > ../draft.json
           for file in *; do
