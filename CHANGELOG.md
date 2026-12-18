@@ -1,6 +1,8 @@
 # Change log
 
-## 1.1.0 · Proposed cross-platform release
+## 1.1.0-beta.1 · Canary 1
+
+This one-time test snapshot shares installed profiles with the stable edition. Back up your events first. For a separate Windows test, extract the portable ZIP into a new folder.
 
 - Added a per-user Windows MSI alongside the EXE and portable ZIP. Windows download names now include Windows. Existing installed profiles stay in place.
 - Added experimental universal macOS, Debian and AppImage packages for device testing, native launchers, profile storage and verification-only Actions builds.

@@ -4,9 +4,9 @@ Run a live quiz on a laptop, send questions and scores to a projector, and turn 
 
 [![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest)
 
-Choose the Windows installer or portable ZIP under **Assets**. The per-user MSI is planned for v1.1.0.
+Choose the Windows installer or portable ZIP under **Assets** for the stable release.
 
-**Experimental macOS and Linux builds** are intended for device testing. Look for the universal DMG, AppImage and Debian package on the [releases page](https://github.com/peterkandel/QuizPlatform/releases) starting with v1.1.0. Use a sample quiz and keep Windows available for live events.
+**Canary 1 (v1.1.0-beta.1)** is a one-time test snapshot. When listed on the [releases page](https://github.com/peterkandel/QuizPlatform/releases), open its **Assets** for Windows EXE, MSI or portable ZIP, experimental macOS DMG and experimental Linux AppImage or Debian package. Use the checksums from that same prerelease. Back up events before installing and test with a sample quiz. Keep the stable version for live events.
 
 [Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
 

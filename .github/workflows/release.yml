@@ -183,7 +183,9 @@ jobs:
           test "$(gh api "$repo/commits/refs/tags/$RELEASE_TAG" --jq .sha)" = "$COMMIT"
           gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name' > ../prior
           if grep -Fxq "$RELEASE_TAG" ../prior; then echo 'Existing draft or release'; exit 1; fi
-          flags=(--verify-tag --draft --title "QuizPlatform $RELEASE_TAG")
+          title="QuizPlatform $RELEASE_TAG"
+          if [[ "$RELEASE_TAG" == v1.1.0-beta.1 ]]; then title="QuizPlatform 1.1.0 — Canary 1 ($RELEASE_TAG)"; fi
+          flags=(--verify-tag --draft --title "$title")
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
           notes="QuizPlatform $RELEASE_TAG • Windows x64 (EXE, per-user MSI, portable). Experimental builds for device testing only: universal macOS (Intel and Apple Silicon) and Linux x86-64 (Debian and AppImage). Use Windows for live events. Bundled Node runtime. Windows and Linux unsigned. macOS $SIGNING. Back up before upgrading. See https://github.com/$GH_REPO/blob/$COMMIT/INSTALLATION.md and https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md. Built from $COMMIT."
           gh release create "$RELEASE_TAG" "${flags[@]}" --notes "$notes" ./*
