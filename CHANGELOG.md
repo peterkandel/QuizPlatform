@@ -1,5 +1,11 @@
 # Change log
 
+## 1.1.0
+
+- Added support for macOS on Intel and Apple Silicon and Linux x86-64 through Debian and AppImage packages. Each desktop launcher includes the offline runtime and keeps event data in your profile.
+- Added a per-user Windows MSI alongside the EXE and portable ZIP. Back up events and close the server before upgrading.
+- Added folder imports for relative media, improved Unicode file transfers and network adapter ordering, and retained compatibility with self-contained v1 quizzes.
+
 ## 1.1.0-beta.1 · Canary 1
 
 This one-time test snapshot shares installed profiles with the stable edition. Back up your events first. For a separate Windows test, extract the portable ZIP into a new folder.

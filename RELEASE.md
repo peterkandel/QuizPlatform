@@ -6,13 +6,13 @@ The shared HTML, CSS, server, quiz engine, QR code and SQLite implementation run
 
 Electron would duplicate the browser and increase download size. Tauri would add a second toolchain, webview differences and a Node sidecar for the existing server. Keeping the current architecture allows phones and the projector to use the existing pages, preserves Windows upgrades and avoids native npm add-ons. Costs include testing three native controllers and relying on system browsers and codecs.
 
-## Experimental platform testing
+## Supported platforms
 
-For v1.1.0 keep macOS and Linux marked experimental in the README, installation guide and draft notes. All build and verification jobs remain required. Record device results separately for both Mac architectures and both Linux formats. Keep the designation until the owner reviews physical tests and approves promotion.
+Starting with v1.1.0, support Windows x64, universal macOS and Linux x86-64. Require all build and verification jobs. Record physical checks separately for both Mac architectures and both Linux formats.
 
 ## Version and compatibility
 
-Read AGENTS.md first. Inspect main, remote tags, public releases and drafts. The first stable version v1.0.0 already exists. v1.1.0 is proposed for this compatible feature release. Use package.json as the authority. Run `npm version 1.1.1 --no-git-tag-version` with the intended version and review package-lock.json and CHANGELOG.md. Use major for incompatible changes, minor for compatible features, patch for fixes. Beta and RC examples are 1.2.0-beta.1 and 1.2.0-rc.1. Git tags add v. Never reuse a released version.
+Read AGENTS.md first. Inspect main, remote tags, public releases and drafts. The first stable version v1.0.0 already exists. v1.1.0 is the first stable cross-platform version. Use package.json as the authority. Run `npm version 1.1.1 --no-git-tag-version` with the intended version and review package-lock.json and CHANGELOG.md. Use major for incompatible changes, minor for compatible features, patch for fixes. Beta and RC examples are 1.2.0-beta.1 and 1.2.0-rc.1. Git tags add v. Never reuse a released version.
 
 distribution/version.js validates the lock, tag and Windows limits. Major and minor are 0–255, patch 0–654, prerelease counters 1–48. EXE metadata retains SemVer and an ordered fourth numeric field. Windows Installer stores three numbers, encoding the third as patch × 100 plus beta counter, 50 + RC counter, or 99 for stable. For example 1.1.0 uses MSI ProductVersion 1.1.99. Keep UpgradeCode and component paths stable. The wizard, MSI comments and release notes identify the public version. macOS uses the numeric public version and an ordered build number. Debian uses ~beta.N or ~rc.N before stable.
 

@@ -4,9 +4,7 @@ Run a live quiz on a laptop, send questions and scores to a projector, and turn 
 
 [![Download for Windows](docs/setup.svg)](https://github.com/peterkandel/QuizPlatform/releases/latest)
 
-Choose the Windows installer or portable ZIP under **Assets** for the stable release.
-
-**Canary 1 (v1.1.0-beta.1)** is a one-time test snapshot. When listed on the [releases page](https://github.com/peterkandel/QuizPlatform/releases), open its **Assets** for Windows EXE, MSI or portable ZIP, experimental macOS DMG and experimental Linux AppImage or Debian package. Use the checksums from that same prerelease. Back up events before installing and test with a sample quiz. Keep the stable version for live events.
+Open **Assets** on the [latest stable release](https://github.com/peterkandel/QuizPlatform/releases/latest). Starting with v1.1.0, choose a Windows EXE, MSI or portable ZIP, a universal macOS DMG, or a Linux AppImage or Debian package. Verify the checksum from the same release and back up your events before upgrading.
 
 [Sample quizzes](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Sample-Quizzes.zip) · [Import templates](https://github.com/peterkandel/QuizPlatform/releases/latest/download/Import-Templates.zip) · [SHA-256 checksums](https://github.com/peterkandel/QuizPlatform/releases/latest/download/SHA256SUMS.txt)
 
@@ -17,10 +15,10 @@ Choose the Windows installer or portable ZIP under **Assets** for the stable rel
 | Target | Requirements | Start here |
 | --- | --- | --- |
 | Windows x64 | Windows 11, .NET Framework 4.8 or later | Run Setup and open QuizPlatform from Start. Or extract the ZIP and double-click QuizPlatform.exe. IT can use the per-user MSI. |
-| macOS arm64 or x86-64 (experimental) | macOS 13.5 or later | Open the universal DMG and drag QuizPlatform to Applications. Check release signing status first. |
-| Linux x86-64 (experimental) | Ubuntu 22.04+ or Debian 12+ desktop with GTK 3 | Open the .deb in Software Install, or allow execution of the AppImage on a compatible desktop with FUSE. |
+| macOS arm64 or x86-64 | macOS 13.5 or later | Open the universal DMG and drag QuizPlatform to Applications. Check release signing status first. |
+| Linux x86-64 | Ubuntu 22.04+ or Debian 12+ desktop with GTK 3 | Open the .deb in Software Install, or allow execution of the AppImage on a compatible desktop with FUSE. |
 
-These are build targets. Check the release notes for verification and signing status. Each application bundles Node. Use a current graphical browser, local writable storage and a trusted IPv4 network. Chrome is the reference browser. Windows and Linux files are unsigned. macOS may block an unnotarized build. Keep system protections enabled.
+Check the release notes for verification and signing status. Each application bundles Node. Use a current graphical browser, local writable storage and a trusted IPv4 network. Chrome is the reference browser. Windows and Linux files are unsigned. macOS may block an unnotarized build. Keep system protections enabled.
 
 Read [Installation and updates](INSTALLATION.md) for the correct data location, permissions, supported installer switches and troubleshooting.
 

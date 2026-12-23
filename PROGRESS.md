@@ -62,3 +62,7 @@ Local scope includes Windows builds, installer payload verification, isolated EX
 Local Stage 6 commit 860542f follows published v1.0.0. Owner requested experimental macOS and Linux packages for device testing. Windows remains the primary target. All platform verification jobs remain required before drafting.
 
 Canary 1 uses v1.1.0-beta.1 for a one-time prerelease. Run 50367052615 passed Linux and the macOS retry but failed Windows MSI AppSearch. The MSI table repair reached main at c66ee28. Verify the Canary commit on all platforms before tagging. Physical device checks remain open.
+
+## v1.1.0 stable preparation
+
+Owner reported successful Canary device testing and approved Windows, macOS and Linux support. Individual device and package results were not recorded separately. Updated version, lockfile, support documentation and draft notes. Local Node 24.16.0 passed 32 tests. Windows build, portable execution, isolated EXE lifecycle, data preservation and 48 MSI payload checks passed. Mac and Linux staging and build script syntax passed. Native builds, full MSI transactions and stable release verification remain pending. Owner approved the v1.1.0 implementation.
