@@ -74,7 +74,7 @@ jobs:
           retention-days: 3
   mac:
     needs: source
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     outputs:
       signing: ${{ steps.package.outputs.signing }}
